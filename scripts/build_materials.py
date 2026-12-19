@@ -199,7 +199,7 @@ def make_ppt():
             slide_photo(slide, page["photo"], 6.68, .59, 5.98, 2.64, compact=True)
             slide_photo(slide, page["photo2"], 6.68, 3.78, 5.98, 2.64, compact=True)
         elif style == "closing":
-            slide_head(slide, page, bound=6.22)
+            slide_head(slide, page, bound=5.73)
             make_rect(slide, .68, 3.05, 5.71, 2.17, DEEP)
             slide_text(slide, page["items"][0][0], .88, 3.25, 5.24, .32, 14, GOLD, True)
             slide_text(slide, page["items"][0][1], .88, 3.75, 5.14, 1.14, 22, LIGHT, True, SERIF)
@@ -317,10 +317,10 @@ def make_doc():
         "closing": "提出问题后留约五秒，请同学说明自己的指标及其口径。"
     }
     for i, page in enumerate(PAGES[:-1], 1):
-        if i in {4, 7, 10, 13}:
-            doc.add_page_break()
         title_text = page["title"].replace("\n", " ")
-        doc.add_paragraph(f"{i:02d}  {title_text}   {page['time']}", style="Heading 1")
+        page_heading = doc.add_paragraph(f"{i:02d}  {title_text}   {page['time']}", style="Heading 1")
+        if i in {4, 7, 10, 13}:
+            page_heading.paragraph_format.page_break_before = True
         if page["id"] in cues:
             doc.add_paragraph(cues[page["id"]], style="Caption")
         for k, words in enumerate(page["talk"]):
@@ -330,8 +330,8 @@ def make_doc():
                 note.font.superscript = True
                 note.font.color.rgb = WordRGB.from_string(MUTED)
 
-    doc.add_page_break()
-    doc.add_paragraph(f"{len(PAGES):02d}  课后查阅与现场追问", style="Heading 1")
+    end_heading = doc.add_paragraph(f"{len(PAGES):02d}  课后查阅与现场追问", style="Heading 1")
+    end_heading.paragraph_format.page_break_before = True
     doc.add_paragraph(PAGES[-1]["talk"][0])
     extra = [
         ("共同富裕怎样落实到个案？", "可以查看安置后就业、教育、医疗等条件，并区分收入指标与服务可达性。单村个案适合解释机制，全国成效要回到白皮书的统计口径。"),

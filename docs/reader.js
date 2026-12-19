@@ -205,6 +205,8 @@ function prepare(next, historyMode) {
   const under = el("div", "under");
   under.inert = true;
   under.setAttribute("aria-hidden", "true");
+  under.style.setProperty("--shade-direction", forward ? "90deg" : "270deg");
+  if (!single) under.style.setProperty(forward ? "--shade-left" : "--shade-right", "50%");
   const target = createLeaves(next);
   const side = forward ? 1 : 0;
   let front;
@@ -260,9 +262,9 @@ function paint(progressValue) {
       -direction * theta + "rad)";
     strip.style.setProperty("--shade", (bend * (.035 + .145 * Math.abs(Math.sin(theta)) + .1 * (1-u))).toFixed(3));
     x += direction * Math.cos(theta) * stripWidth;
-    z += Math.sin(theta) * stripWidth;
+    z += .82 * Math.sin(theta) * stripWidth;
   });
-  animation.under.style.boxShadow = "inset 0 0 " + (60 * bend) + "px rgba(50,27,21," + (.32 * bend) + ")";
+  animation.under.style.setProperty("--fold-shadow", (.62 * bend).toFixed(3));
 }
 
 function finish(commit) {

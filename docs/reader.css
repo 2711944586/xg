@@ -30,10 +30,11 @@ main,.footer{width:min(1200px,calc(100% - 128px));margin:auto}
 main:focus{outline:none}
 .edition{display:flex;justify-content:space-between;gap:12px;padding:23px 7px 14px;color:#d3b6a3;font-size:12px;letter-spacing:.1em}
 .shell{padding:5px;background:#733c30;border:1px solid #986456;border-radius:9px 8px 8px 9px;box-shadow:0 28px 60px #1309079c,inset 0 0 0 2px #4c261f}
-.book{--height:min(580px,max(450px,calc(100svh - 235px)));height:var(--height);position:relative;isolation:isolate;perspective:1750px;touch-action:pan-y}
+.book{--height:min(580px,max(450px,calc(100svh - 235px)));height:var(--height);position:relative;isolation:isolate;perspective:2450px;touch-action:pan-y}
 .spread,.under,.curl{position:absolute;inset:0}
 .spread,.under{display:grid;grid-template-columns:1fr 1fr}
 .under{pointer-events:none}
+.under::after{content:"";position:absolute;inset:0 var(--shade-right,0) 0 var(--shade-left,0);background:linear-gradient(var(--shade-direction,90deg),#39251b90,transparent 58%);opacity:var(--fold-shadow,0);pointer-events:none}
 .curl{pointer-events:none;transform-style:preserve-3d;z-index:3}
 .book::after{content:"";pointer-events:none;position:absolute;left:50%;top:0;bottom:0;width:30px;transform:translateX(-50%);z-index:2;background:linear-gradient(90deg,transparent,#46302530 47%,#3c291f52 50%,#fff5e432 58%,transparent)}
 .leaf{min-width:0;height:100%;position:relative;color:var(--ink);background:var(--paper);overflow:hidden}
