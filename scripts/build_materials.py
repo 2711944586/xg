@@ -2,13 +2,13 @@
 from __future__ import annotations
 
 import json
+import math
 from io import BytesIO
 from pathlib import Path
 
 from docx import Document
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
-from docx.opc.constants import RELATIONSHIP_TYPE
 from docx.shared import Cm, Pt as WordPt, RGBColor as WordRGB
 from PIL import Image, ImageOps
 from pptx import Presentation
@@ -24,9 +24,7 @@ SITE = ROOT / "docs"
 OUTPUT = SITE / "materials"
 REPORT = json.loads((SITE / "content.js").read_text(encoding="utf-8").split("=", 1)[1].strip().removesuffix(";"))
 PAGES = REPORT["pages"]
-SOURCES = REPORT["sources"]
 PHOTOS = REPORT["photos"]
-SOURCE_NUMBERS = {key: i for i, key in enumerate(SOURCES, 1)}
 
 TITLE = "百年回望，何以开新局"
 SUBJECT = "习近平《在庆祝中国共产党成立100周年大会上的讲话》"
@@ -52,7 +50,7 @@ def make_rect(slide, x, y, w, h, color):
 
 
 def slide_text(slide, words, x, y, w, h, size, color=INK, bold=False, font=SANS,
-               align=PP_ALIGN.LEFT, role="Text", url=None):
+               align=PP_ALIGN.LEFT, role="Text"):
     shape = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
     shape.name = role
     frame = shape.text_frame
@@ -72,52 +70,59 @@ def slide_text(slide, words, x, y, w, h, size, color=INK, bold=False, font=SANS,
         east = SlideElement("a:ea")
         east.set("typeface", font)
         run._r.get_or_add_rPr().append(east)
-        if url:
-            run.hyperlink.address = url
     return shape
 
 
-def slide_photo(slide, key, x, y, w, h, compact=False):
-    label, credit, url, focus = PHOTOS[key]
+def slide_photo(slide, key, x, y, w, h, *, label=None):
+    description, _, _, focus = PHOTOS[key]
     with Image.open(SITE / "assets" / f"{key}.webp") as image:
         position = tuple(float(p.rstrip("%")) / 100 for p in focus.split())
         size = (round(w * 155), round(h * 155))
-        if key == "archive":
-            crop = ImageOps.pad(image.convert("RGB"), size, Image.Resampling.LANCZOS, color="#" + PAPER)
-        else:
-            crop = ImageOps.fit(image.convert("RGB"), size, Image.Resampling.LANCZOS, centering=position)
+        crop = ImageOps.fit(image.convert("RGB"), size, Image.Resampling.LANCZOS, centering=position)
         binary = BytesIO()
-        crop.save(binary, "JPEG", quality=91, optimize=True)
+        crop.save(binary, "JPEG", quality=92, optimize=True)
         binary.seek(0)
         picture = slide.shapes.add_picture(binary, Inches(x), Inches(y), Inches(w), Inches(h))
-        picture.name = label
-        picture._element.nvPicPr.cNvPr.set("descr", label)
-    size = 8 if compact else 9
-    slide_text(slide, label + "  " + credit, x, y + h + .055, w, .42, size, MUTED,
-               role="Photo credit", url=url)
+        picture.name = description
+        picture._element.nvPicPr.cNvPr.set("descr", description)
+    if label:
+        make_rect(slide, x, y + h - .49, w, .49, DEEP)
+        slide_text(slide, label, x + .19, y + h - .39, w - .38, .31, 17, LIGHT, True)
 
 
-def cite_slide(slide, page, index):
-    numbers = "  ".join(f"[{SOURCE_NUMBERS[key]}]" for key in page["refs"])
-    make_rect(slide, .66, 7.010, 12.0, .012, LINE)
-    slide_text(slide, f"习概经典篇目汇报   {page['chapter']}     来源 {numbers}", .66, 7.14, 11.25, .21, 9, MUTED)
-    slide_text(slide, f"{index:02d} / {len(PAGES):02d}", 11.58, 7.13, 1.08, .22, 10, MUTED, align=PP_ALIGN.RIGHT)
+def measured_lines(words, width, size):
+    # Reserve extra room for Chinese punctuation and font differences across Office installations.
+    capacity = (width * 72 / size) - .8
+    return sum(max(1, math.ceil(sum(.55 if c.isascii() else 1 for c in line) / capacity))
+               for line in words.splitlines())
 
 
-def slide_head(slide, page, *, bound=12.0):
+def slide_head(slide, page, *, bound=11.90):
     title = page["title"]
-    multiline = "\n" in title
-    slide_text(slide, page["chapter"], .68, .49, bound, .28, 12, RED, True, role="Section")
-    slide_text(slide, title, .66, .93, bound, 1.44 if multiline else .78, 36, INK, True, SERIF, role="Title")
-    slide_text(slide, page["intro"], .68, 2.33 if multiline else 1.77, bound, .88 if multiline else .62, 17, MUTED, role="Subtitle")
+    narrow = bound < 7
+    title_size = 32 if narrow else 39
+    title_y = .95
+    title_height = measured_lines(title, bound, title_size) * title_size / 72 * 1.19 + .06
+    intro_y = title_y + title_height + .15
+    intro_height = measured_lines(page["intro"], bound, 19) * 19 / 72 * 1.19 + .06
+    slide_text(slide, page["chapter"], .68, .47, bound, .32, 17, RED, True, role="Section")
+    slide_text(slide, title, .66, title_y, bound, title_height, title_size, INK, True, SERIF, role="Title")
+    slide_text(slide, page["intro"], .68, intro_y, bound, intro_height, 19, MUTED, role="Subtitle")
+    return intro_y + intro_height + .24
 
 
-def detail_rows(slide, rows, *, x=.68, y=3.45, w=5.58, step=.92):
-    for i, (label, description) in enumerate(rows):
-        current = y + step * i
-        make_rect(slide, x, current, w, .011, LINE)
-        slide_text(slide, label, x, current + .10, w, .29, 15, RED, True, role="Panel heading")
-        slide_text(slide, description, x, current + .43, w, .53, 14, INK)
+def detail_rows(slide, rows, *, x=.68, y, w=5.74, end=7.13):
+    heights = []
+    for label, description in rows:
+        heights.append(.20 + measured_lines(label, w, 19) * .33 +
+                       measured_lines(description, w, 18) * .30)
+    gap = min(.18, (end - y - sum(heights)) / len(rows))
+    for (label, description), height in zip(rows, heights):
+        title_height = measured_lines(label, w, 19) * .33
+        make_rect(slide, x, y, w, .011, LINE)
+        slide_text(slide, label, x, y + .09, w, title_height, 19, RED, True, role="Panel heading")
+        slide_text(slide, description, x, y + .13 + title_height, w, height - title_height - .13, 18, INK)
+        y += height + gap
 
 
 def make_ppt():
@@ -127,104 +132,80 @@ def make_ppt():
     deck.core_properties.title = TITLE
     deck.core_properties.subject = SUBJECT
     deck.core_properties.author = "习概经典篇目汇报小组"
-    for index, page in enumerate(PAGES, 1):
+    for page in PAGES:
         slide = deck.slides.add_slide(deck.slide_layouts[6])
         slide.background.fill.solid()
         slide.background.fill.fore_color.rgb = RGBColor.from_string(PAPER)
         style = page["layout"]
         if style == "cover":
-            make_rect(slide, 0, 0, 6.45, 7.5, DEEP)
-            make_rect(slide, .67, .81, .58, .024, GOLD)
-            slide_text(slide, "习概经典篇目汇报", .67, 1.01, 5.1, .35, 14, GOLD, True)
-            slide_text(slide, page["title"], .63, 1.61, 5.52, 2.10, 52, LIGHT, True, SERIF, role="Title")
-            slide_text(slide, SUBJECT, .69, 4.06, 5.19, 1.15, 23, LIGHT, True, SERIF, role="Subtitle")
-            slide_text(slide, "2021年7月1日  北京天安门广场", .70, 6.48, 5.2, .37, 14, GOLD)
-            slide_photo(slide, "square", 6.72, .53, 6.08, 6.12)
-        elif style in {"photo", "archive"}:
-            slide_head(slide, page, bound=5.64)
-            if style == "archive":
-                detail_rows(slide, page["items"], y=2.68, step=.89)
-                slide_text(slide, page["summary"], .68, 6.35, 5.65, .48, 12, MUTED)
-                slide_photo(slide, page["photo"], 6.64, .71, 6.02, 5.48)
+            make_rect(slide, 0, 0, 6.56, 7.5, DEEP)
+            make_rect(slide, .70, 1.00, .66, .025, GOLD)
+            slide_text(slide, "习概经典篇目汇报", .70, 1.20, 5.2, .36, 18, GOLD, True, role="Section")
+            slide_text(slide, page["title"], .65, 1.91, 5.74, 2.20, 55, LIGHT, True, SERIF, role="Title")
+            slide_text(slide, "习近平《在庆祝中国共产党\n成立100周年大会上的讲话》", .71, 4.27, 5.45, 1.28, 24, LIGHT, True, SERIF, role="Subtitle")
+            slide_text(slide, "2021年7月1日　北京天安门广场", .72, 6.26, 5.27, .42, 18, GOLD)
+            slide_photo(slide, "square", 6.56, 0, 6.78, 7.5)
+        elif style in {"photo", "archive", "case"}:
+            y = slide_head(slide, page, bound=5.65)
+            if style == "case":
+                slide_text(slide, "到2020年底，全国脱贫攻坚成效", .68, y, 5.65, .31, 17, INK, True)
+                y += .36
+                for i, (value, label) in enumerate(page["stats"]):
+                    x = .68 + i * 1.96
+                    slide_text(slide, value, x, y, 1.91, .47, 27, RED, True, SERIF)
+                    slide_text(slide, label, x, y + .48, 1.91, .37, 17, MUTED)
+                y += .98
+            detail_rows(slide, page["items"], y=y, w=5.65)
+            if page.get("photo2"):
+                labels = ("搬迁前　阿土列尔村", "搬迁后　南坪社区") if style == "case" else (
+                    "上海　中共一大会址", "北京　1949年开国大典")
+                slide_photo(slide, page["photo"], 6.83, .37, 6.13, 3.28, label=labels[0])
+                slide_photo(slide, page["photo2"], 6.83, 3.83, 6.13, 3.28, label=labels[1])
             else:
-                detail_rows(slide, page["items"], y=3.55, step=.91)
-                slide_photo(slide, page["photo"], 6.64, .63, 6.02, 5.86)
+                slide_photo(slide, page["photo"], 6.83, .37, 6.13, 6.74)
         elif style in {"timeline", "mapping"}:
-            slide_head(slide, page)
+            y0 = max(2.66, slide_head(slide, page))
             if style == "timeline":
                 x0, total = .68, 11.97
-                nodes = len(page["items"])
-                span = total / nodes
-                make_rect(slide, x0, 3.29, total, .025, RED)
+                span = total / len(page["items"])
+                make_rect(slide, x0, y0 + .65, total, .024, RED)
                 for i, (date, caption, description) in enumerate(page["items"]):
                     x = x0 + i * span
-                    make_rect(slide, x, 3.23, .14, .14, RED)
-                    slide_text(slide, date, x, 2.79, span - .16, .37, 16, RED, True)
-                    slide_text(slide, caption, x, 3.61, span - .24, .91, 23, INK, True, SERIF, role="Panel heading")
-                    slide_text(slide, description, x, 4.70, span - .28, 1.27, 17)
-                if page.get("summary"):
-                    make_rect(slide, .68, 6.12, 11.97, .50, CREAM)
-                    slide_text(slide, page["summary"], .83, 6.21, 11.6, .29, 13, MUTED)
+                    make_rect(slide, x, y0 + .59, .14, .14, RED)
+                    slide_text(slide, date, x, y0 + .12, span - .16, .37, 19, RED, True)
+                    slide_text(slide, caption, x, y0 + .98, span - .24, 1.06, 25, INK, True, SERIF, role="Panel heading")
+                    slide_text(slide, description, x, y0 + 2.12, span - .29, 1.46, 19)
             else:
                 for i, (label, title, description) in enumerate(page["items"]):
-                    x, y = .68 + (i % 2) * 6.11, 2.68 + (i // 2) * 1.89
-                    make_rect(slide, x, y, 5.85, 1.66, CREAM)
-                    slide_text(slide, label, x + .17, y + .14, 5.4, .27, 13, RED, True)
-                    slide_text(slide, title, x + .17, y + .54, 5.4, .38, 21, INK, True, SERIF, role="Panel heading")
-                    slide_text(slide, description, x + .17, y + 1.04, 5.45, .51, 14)
+                    x, y = .68 + (i % 2) * 6.11, y0 + (i // 2) * 2.03
+                    make_rect(slide, x, y, 5.85, 1.86, CREAM)
+                    slide_text(slide, label, x + .19, y + .13, 5.4, .30, 17, RED, True)
+                    slide_text(slide, title, x + .19, y + .52, 5.4, .44, 22, INK, True, SERIF, role="Panel heading")
+                    slide_text(slide, description, x + .19, y + 1.06, 5.41, .68, 18)
         elif style in {"spirit", "grid"}:
-            slide_head(slide, page)
+            y0 = max(2.63, slide_head(slide, page))
             if style == "spirit":
                 for i, (quote, label) in enumerate(page["items"]):
-                    x, y = .68 + (i % 2) * 6.11, 2.82 + (i // 2) * 1.64
-                    make_rect(slide, x, y, 5.85, 1.42, DEEP)
-                    slide_text(slide, quote, x + .21, y + .24, 5.43, .50, 26, LIGHT, True, SERIF, role="Panel heading")
-                    slide_text(slide, label, x + .23, y + .92, 5.3, .30, 13, GOLD)
-                slide_text(slide, page["summary"], .68, 6.46, 11.9, .31, 13, MUTED)
+                    x, y = .68 + (i % 2) * 6.11, y0 + (i // 2) * 1.96
+                    make_rect(slide, x, y, 5.85, 1.76, DEEP)
+                    slide_text(slide, quote, x + .21, y + .25, 5.43, .59, 28, LIGHT, True, SERIF, role="Panel heading")
+                    slide_text(slide, label, x + .23, y + .94, 5.3, .64, 18, GOLD)
             else:
                 for i, (number, description) in enumerate(page["items"]):
-                    x, y = .68 + (i % 3) * 4.05, 2.70 + (i // 3) * 1.30
-                    make_rect(slide, x, y, 3.86, 1.11, CREAM)
-                    slide_text(slide, number, x + .13, y + .16, .38, .36, 15, RED, True)
-                    slide_text(slide, description, x + .68, y + .15, 3.01, .78, 17, INK, True)
-        elif style == "case":
-            slide_head(slide, page, bound=5.85)
-            for i, (value, label) in enumerate(page["stats"]):
-                x = .68 + i * 1.97
-                slide_text(slide, value, x, 3.05, 1.88, .53, 25, RED, True, SERIF)
-                slide_text(slide, label, x, 3.65, 1.88, .45, 11, MUTED)
-            make_rect(slide, .68, 4.12, 5.76, .012, LINE)
-            slide_text(slide, page["summary"], .68, 4.25, 5.72, .65, 13, MUTED)
-            detail_rows(slide, page["items"], y=5.24)
-            slide_photo(slide, page["photo"], 6.68, .59, 5.98, 2.64, compact=True)
-            slide_photo(slide, page["photo2"], 6.68, 3.78, 5.98, 2.64, compact=True)
+                    x, y = .68 + (i % 3) * 4.05, y0 + (i // 3) * 1.36
+                    make_rect(slide, x, y, 3.86, 1.22, CREAM)
+                    slide_text(slide, number, x + .16, y + .18, .48, .36, 19, RED, True)
+                    slide_text(slide, description, x + .75, y + .16, 2.91, .85, 19, INK, True)
         elif style == "closing":
-            slide_head(slide, page, bound=5.73)
-            make_rect(slide, .68, 3.05, 5.71, 2.17, DEEP)
-            slide_text(slide, page["items"][0][0], .88, 3.25, 5.24, .32, 14, GOLD, True)
-            slide_text(slide, page["items"][0][1], .88, 3.75, 5.14, 1.14, 22, LIGHT, True, SERIF)
-            slide_text(slide, page["summary"], .68, 5.46, 5.83, .86, 16, MUTED)
-            slide_photo(slide, page["photo"], 6.67, .63, 5.99, 5.82)
-        elif style == "sources":
-            slide_head(slide, page)
-            y = 2.59
-            for i, (key, (title, _, url)) in enumerate(SOURCES.items(), 1):
-                slide_text(slide, f"[{i}]  {title}", .68, y, 7.15, .33, 12, RED, url=url)
-                y += .37
-            slide_text(slide, "摄影原页", 8.24, 2.57, 4.42, .38, 15, RED, True, role="Panel heading")
-            y = 3.04
-            for title, _, url, _ in PHOTOS.values():
-                slide_text(slide, title, 8.24, y, 4.41, .30, 11, RED, url=url)
-                y += .42
-        if index > 1:
-            cite_slide(slide, page, index)
+            y = max(3.06, slide_head(slide, page, bound=5.72))
+            make_rect(slide, .68, y, 5.71, 2.17, DEEP)
+            slide_text(slide, page["items"][0][0], .90, y + .21, 5.24, .40, 18, GOLD, True)
+            slide_text(slide, page["items"][0][1], .90, y + .76, 5.12, 1.20, 24, LIGHT, True, SERIF)
+            slide_text(slide, page["summary"], .68, y + 2.42, 5.73, 1.14, 18, MUTED)
+            slide_photo(slide, page["photo"], 6.83, .37, 6.13, 6.74)
         notes = slide.notes_slide.notes_text_frame
         if notes:
-            refs = [f"[{SOURCE_NUMBERS[key]}] {SOURCES[key][0]}  {SOURCES[key][2]}" for key in page["refs"]]
-            for key in (page.get("photo"), page.get("photo2")):
-                if key:
-                    refs.append(f"{PHOTOS[key][1]}  {PHOTOS[key][2]}")
-            parts = ([f"建议用时 {page['time']}"] if page["time"] else []) + page["talk"] + refs
+            parts = [f"建议用时 {page['time']}"] + page["talk"]
             notes.text = "\n\n".join(parts)
     deck.save(OUTPUT / "百年回望何以开新局.pptx")
 
@@ -236,25 +217,6 @@ def font_style(style, name, size, *, color=INK, bold=False):
     style.font.bold = bold
     fonts = style.element.get_or_add_rPr().rFonts
     fonts.set(qn("w:eastAsia"), name)
-
-
-def word_link(paragraph, text, url):
-    hyperlink = OxmlElement("w:hyperlink")
-    hyperlink.set(qn("r:id"), paragraph.part.relate_to(url, RELATIONSHIP_TYPE.HYPERLINK, is_external=True))
-    run = OxmlElement("w:r")
-    props = OxmlElement("w:rPr")
-    style = OxmlElement("w:rStyle")
-    style.set(qn("w:val"), "Hyperlink")
-    props.append(style)
-    color = OxmlElement("w:color")
-    color.set(qn("w:val"), RED)
-    props.append(color)
-    run.append(props)
-    value = OxmlElement("w:t")
-    value.text = text
-    run.append(value)
-    hyperlink.append(run)
-    paragraph._p.append(hyperlink)
 
 
 def page_field(paragraph):
@@ -313,26 +275,21 @@ def make_doc():
         "history": "按时间顺序指示四个阶段。",
         "lessons": "依次点出第 1、2、3、9 项。",
         "poverty": "先指悬崖钢梯照片，再指新居照片。",
-        "democracy": "打开网页“本页来源”可展示法律第二十三条。",
+        "democracy": "读出第二十三条与过街音响有关的要求。",
         "closing": "提出问题后留约五秒，请同学说明自己的指标及其口径。"
     }
-    for i, page in enumerate(PAGES[:-1], 1):
+    for i, page in enumerate(PAGES, 1):
         title_text = page["title"].replace("\n", " ")
         page_heading = doc.add_paragraph(f"{i:02d}  {title_text}   {page['time']}", style="Heading 1")
-        if i in {4, 7, 10, 13}:
+        if i > 1 and (i - 1) % 3 == 0:
             page_heading.paragraph_format.page_break_before = True
         if page["id"] in cues:
             doc.add_paragraph(cues[page["id"]], style="Caption")
-        for k, words in enumerate(page["talk"]):
-            para = doc.add_paragraph(words)
-            if k == len(page["talk"]) - 1:
-                note = para.add_run("  " + " ".join(f"[{SOURCE_NUMBERS[key]}]" for key in page["refs"]))
-                note.font.superscript = True
-                note.font.color.rgb = WordRGB.from_string(MUTED)
+        for words in page["talk"]:
+            doc.add_paragraph(words)
 
-    end_heading = doc.add_paragraph(f"{len(PAGES):02d}  课后查阅与现场追问", style="Heading 1")
+    end_heading = doc.add_paragraph("课堂追问", style="Heading 1")
     end_heading.paragraph_format.page_break_before = True
-    doc.add_paragraph(PAGES[-1]["talk"][0])
     extra = [
         ("共同富裕怎样落实到个案？", "可以查看安置后就业、教育、医疗等条件，并区分收入指标与服务可达性。单村个案适合解释机制，全国成效要回到白皮书的统计口径。"),
         ("如何判断建议是否写入了法律？", "最好逐条对照草案、建议原件、审议或反馈材料以及最终法条，并继续观察制度实施情况。")
@@ -341,12 +298,6 @@ def make_doc():
         para = doc.add_paragraph()
         para.add_run(question).bold = True
         para.add_run(answer)
-    doc.add_paragraph("参考文献", style="Heading 1")
-    for i, (title, desc, url) in enumerate(SOURCES.values(), 1):
-        para = doc.add_paragraph(style="Caption")
-        para.add_run(f"[{i}] ")
-        word_link(para, title, url)
-        para.add_run("。 " + desc + "。")
     doc.save(OUTPUT / "百年回望何以开新局讲稿.docx")
 
 

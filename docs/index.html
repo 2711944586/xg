@@ -3,19 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#241713">
+  <meta name="theme-color" content="#1b1413">
   <meta name="description" content="以习近平在庆祝中国共产党成立100周年大会上的讲话为文本，结合习概教材与现实案例的课堂汇报。">
   <title>百年回望，何以开新局｜习概经典篇目汇报</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23862e2a'/%3E%3Cpath d='M6 9c5-1 8 0 10 2 2-2 5-3 10-2v14c-5-1-8 0-10 2-2-2-5-3-10-2zM16 11v14' fill='none' stroke='%23f6ede0' stroke-width='1.6'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="reader.css">
+  <link rel="stylesheet" href="reader.css?v=4">
+  <link rel="preload" href="assets/report-serif.woff2?v=4" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/square.webp" as="image">
-  <script defer src="content.js"></script>
-  <script defer src="reader.js"></script>
+  <script defer src="content.js?v=3"></script>
+  <script defer src="scenes.js?v=4"></script>
+  <script defer src="paper-texture.js?v=4"></script>
+  <script defer src="paper-gl.js?v=4"></script>
+  <script defer src="reader.js?v=4"></script>
 </head>
 <body>
   <a class="skip" href="#reader">跳到正文</a>
   <header class="top">
-    <a class="brand" href="#cover"><span class="brand-mark" aria-hidden="true">读</span> 习概经典篇目汇报</a>
+    <a class="brand" href="#cover"><span class="brand-mark" aria-hidden="true">读</span><span>习概经典篇目</span></a>
     <nav class="chapters" aria-label="章节"></nav>
     <div class="tools">
       <button type="button" data-dialog="downloads">材料下载</button>
@@ -23,27 +27,40 @@
     </div>
   </header>
   <main id="reader" tabindex="-1">
-    <div class="edition"><span>习近平在庆祝中国共产党成立100周年大会上的讲话</span><span>北京 · 2021年7月1日</span></div>
-    <div class="shell">
-      <div id="book" class="book" aria-label="课堂演示">
-        <div id="spread" class="spread"></div>
-        <div id="curl" class="curl" aria-hidden="true" inert></div>
-        <button type="button" class="corner corner-prev" data-turn="-1" aria-label="从左侧翻回上一页"></button>
-        <button type="button" class="corner corner-next" data-turn="1" aria-label="从右侧翻到下一页"></button>
+    <div class="book-stage">
+      <div class="shell">
+        <div id="book" class="book" aria-label="课堂演示">
+          <div class="binding" aria-hidden="true"><i></i><i></i></div>
+          <div class="page-stack stack-left" aria-hidden="true"></div>
+          <div class="page-stack stack-right" aria-hidden="true"></div>
+          <div id="spread" class="spread"></div>
+          <div id="cast-shadow" aria-hidden="true"></div>
+          <div id="curl" class="curl" aria-hidden="true" inert></div>
+          <canvas id="paper-renderer" class="paper-renderer" aria-hidden="true" hidden></canvas>
+          <div id="turn-edge" class="turn-edge" aria-hidden="true"></div>
+          <button type="button" class="corner corner-prev" data-turn="-1" aria-label="从左侧翻回上一页"></button>
+          <button type="button" class="corner corner-next" data-turn="1" aria-label="从右侧翻到下一页"></button>
+        </div>
       </div>
     </div>
     <div class="controls">
-      <button type="button" data-dialog="contents" class="index-button"><span aria-hidden="true">☰</span> 目录</button>
+      <div class="reader-nav">
+        <button type="button" data-dialog="contents" class="index-button"><span aria-hidden="true">☰</span> 目录</button>
+        <div id="milestones" class="milestones" aria-hidden="true"></div>
+      </div>
       <div class="pagination">
         <button type="button" data-turn="-1" aria-label="上一页">‹</button>
-        <output id="folio" aria-live="polite"></output>
+        <button type="button" class="folio-button" data-dialog="contents" aria-label="跳到指定页"><output id="folio" aria-live="polite"></output></button>
         <button type="button" data-turn="1" aria-label="下一页">›</button>
       </div>
-      <button type="button" data-dialog="references" class="reference-button">本页来源 <span aria-hidden="true">↗</span></button>
+      <div class="reader-meta">
+        <button type="button" id="play" aria-pressed="false" title="自动播放" aria-label="自动播放">▷</button>
+        <button type="button" data-dialog="settings" title="演示设置" aria-label="演示设置">⚙</button>
+        <button type="button" id="motion" aria-label="减少动态效果" title="减少动态效果" aria-pressed="false"><span aria-hidden="true">◌</span></button>
+      </div>
     </div>
     <progress id="progress" aria-label="翻阅进度"></progress>
   </main>
-  <footer class="footer"><span>方向键翻页，也可拖动页角</span><button type="button" id="motion" aria-pressed="false">减少动态效果</button></footer>
   <dialog id="panel" aria-labelledby="panel-title">
     <div class="panel-head"><h2 id="panel-title"></h2><form method="dialog"><button type="submit" aria-label="关闭">×</button></form></div>
     <div id="panel-content"></div>
