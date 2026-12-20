@@ -84,7 +84,12 @@ def build(output):
     sec.left_margin, sec.right_margin = Cm(1.8), Cm(1.8)
     sec.footer_distance = Cm(.75)
     paragraph_style(doc, 'Normal', BODY, 12.5, INK, after=10, leading=1.55)
-    paragraph_style(doc, 'Title', DISPLAY, 27, RED, after=7)
+    title = paragraph_style(doc, 'Title', 'STXingkai', 29, RED, after=7)
+    fonts = title._element.rPr.rFonts
+    for attribute in ('asciiTheme', 'hAnsiTheme', 'eastAsiaTheme', 'cstheme'):
+        fonts.attrib.pop(qn(f'w:{attribute}'), None)
+    for border in title._element.xpath('./w:pPr/w:pBdr/w:bottom'):
+        border.set(qn('w:val'), 'nil')
     paragraph_style(doc, 'Lead', BODY, 11.5, MUTED, after=15)
     paragraph_style(doc, 'Heading 1', DISPLAY, 18, RED, before=6, after=9)
     paragraph_style(doc, 'Flip', BODY, 12, INK, after=8, leading=1.52)

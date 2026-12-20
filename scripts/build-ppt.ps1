@@ -21,11 +21,12 @@ function Convert-Color([string]$Hex) {
 
 $C = @{
     Deep = '821C28'; Red = 'A62A3B'; Wine = '4D111A'
-    Gold = 'C5A56D'; LightGold = 'F6DDA7'; Paper = 'F8F2E8'; Cream = 'F1E7D6'
+    Gold = 'C5A56D'; LightGold = 'F6DDA7'; Cream = 'F1E7D6'
     Ink = '282322'; Muted = '66514A'; Rule = 'E1C9A8'; White = 'FFFCF6'
 }
 $BodyFont = 'DengXian'
 $TitleFont = 'STZhongsong'
+$DisplayFont = 'STXingkai'
 
 function Set-Fill($Shape, [string]$Color) {
     if (!$Color) { $Shape.Fill.Visible = 0; return }
@@ -53,7 +54,8 @@ function Add-Rule($Slide, $X1, $Y1, $X2, $Y2, [string]$Color = $C.Gold, $Weight 
 }
 
 function Add-Text($Slide, [string]$Text, $X, $Y, $W, $H, $Size = 18, [string]$Color = $C.Ink,
-        [switch]$Bold, [switch]$Serif, [int]$Align = 1, [switch]$Middle, [string]$Role = '', [string]$Link = '', [switch]$SingleLine) {
+        [switch]$Bold, [switch]$Serif, [int]$Align = 1, [switch]$Middle, [string]$Role = '', [switch]$SingleLine,
+        [switch]$Calligraphy) {
     $shape = $Slide.Shapes.AddTextbox(1, [single]$X, [single]$Y, [single]$W, [single]$H)
     $shape.Name = if ($Role) { $Role } else { ($Text -split '[\r\n]')[0] }
     $frame = $shape.TextFrame2
@@ -66,23 +68,25 @@ function Add-Text($Slide, [string]$Text, $X, $Y, $W, $H, $Size = 18, [string]$Co
     if ($Middle) { $frame.VerticalAnchor = 3 }
     $range = $frame.TextRange
     $range.Text = $Text.Replace([char]10, [char]11)
-    $font = if ($Serif) { $TitleFont } else { $BodyFont }
+    $font = if ($Calligraphy) { $DisplayFont } elseif ($Serif) { $TitleFont } else { $BodyFont }
     $range.Font.Name = $font
     $range.Font.NameFarEast = $font
     $range.Font.Size = [single]$Size
     $range.Font.Fill.ForeColor.RGB = Convert-Color $Color
     $range.Font.Bold = $(if ($Bold) { -1 } else { 0 })
+    if ($Calligraphy) { $range.Font.Spacing = 1.3 }
     $range.ParagraphFormat.Alignment = $Align
     $range.ParagraphFormat.SpaceAfter = 0
     $range.ParagraphFormat.SpaceBefore = 0
     $range.ParagraphFormat.SpaceWithin = [single]1.11
     $shape.TextFrame.TextRange.ParagraphFormat.FarEastLineBreakControl = -1
-    if ($Link) {
-        $action = $shape.ActionSettings.Item(1)
-        $action.Action = 7
-        $action.Hyperlink.Address = $Link
-    }
     $TextBoxes.Add(@{ Page = $Slide.SlideIndex; Shape = $shape; Height = $H; Width = $W })
+}
+
+function Add-Ornament($Slide, [string]$File, [string]$Name, $X, $Y, $W, $H) {
+    $asset = Join-Path "$Root/assets" $File
+    $shape = $Slide.Shapes.AddPicture($asset, 0, -1, [single]$X, [single]$Y, [single]$W, [single]$H)
+    $shape.Name = $Name
 }
 
 function Add-Caption($Slide, [string]$Caption, $X, $Y, $W) {
@@ -162,7 +166,9 @@ function Add-Notes($Slide, $Data, [int]$Index) {
             if ($photo.url) { $labels += "图像原址　$($photo.url)" }
         }
     }
-    $labels += @('', '纸纹取自《毛概汇报.pptx》，深红书布取自数字研读书，作色彩适配。东北大学《习近平新时代中国特色社会主义思想概论》课程汇报。')
+    $labels += @('', '装饰来源：纸纹、红绸和笔刷取自上级目录的《毛概汇报.pptx》，按本稿配色裁切调整。深红书布取自数字研读书。')
+    if ($Index -eq 13) { $labels += '文献页纸夹取自《毛概汇报.pptx》第6页。' }
+    if ($Index -eq 21) { $labels += '研读书图标取自《毛概汇报.pptx》第14页。' }
     if ($Index -eq 21) {
         $labels += @('', '数字研读书　https://2711944586.github.io/xg/', '教室离线　运行 python -m http.server 8000 --directory docs，再打开 http://127.0.0.1:8000/#cover')
     }
@@ -200,17 +206,28 @@ function Add-Transition($Slide, $Data) {
     $transition.AdvanceOnTime = 0
 }
 
-function Add-Heading($s, $d, [string]$Edition = '', [switch]$Dark, [switch]$Paper) {
+function Add-Heading($s, $d, [string]$Edition, [switch]$Dark, [switch]$Display) {
     $s.FollowMasterBackground = 0
-    if ($Dark -or $Paper) {
-        $file = if ($Dark) { 'book-cloth.jpg' } else { 'mao-paper.jpg' }
-        $s.Background.Fill.UserPicture((Join-Path "$Root/assets" $file))
-    } else { Set-Fill $s.Background $C.Paper }
+    $file = if ($Dark) { 'book-cloth.jpg' } else { 'mao-paper.jpg' }
+    $s.Background.Fill.UserPicture((Join-Path "$Root/assets" $file))
+    $ribbon = if ($Dark) { 'mao-ribbon-gold.png' } else { 'mao-ribbon.png' }
+    Add-Ornament $s $ribbon '章页红绸' 768 11 181 57
     $fg = if ($Dark) { $C.LightGold } else { $C.Deep }
     $secondary = if ($Dark) { $C.White } else { $C.Muted }
-    if ($Edition) { Add-Text $s $Edition 42 21 874 22 13.5 $fg -Bold -Middle -SingleLine -Role '章题' }
+    if ($Edition) {
+        $labelWidth = [Math]::Max(91, 14 * $Edition.Length + 26)
+        Add-Ornament $s 'mao-brush.png' '章题笔刷' 40 21 $labelWidth 24
+        Add-Text $s $Edition 50 21 ($labelWidth-20) 23 13.5 $C.White -Bold -Middle -SingleLine -Role '章题'
+    }
     $size = if ($d.title.Length -gt 20) { 34 } else { 37 }
-    Add-Text $s $d.title 40 46 884 49 $size $fg -Serif -Bold -Middle -SingleLine -Role 'Title'
+    $titleTop = 46
+    $titleHeight = 49
+    if ($Display) {
+        $size += 6
+        $titleTop = 42
+        $titleHeight = 57
+    }
+    Add-Text $s $d.title 40 $titleTop 884 $titleHeight $size $fg -Serif -Bold:(!$Display) -Calligraphy:$Display -Middle -SingleLine -Role 'Title'
     Add-Text $s $d.lead 42 99 879 28 18 $secondary -Middle -SingleLine -Role 'Subtitle'
 }
 
@@ -269,33 +286,38 @@ function Draw-Slide($s, $d, [int]$page) {
             $coverFill.GradientStops.Item(2).Transparency = 1
             [void]$coverFill.GradientStops.Insert((Convert-Color $C.Deep), .72, .02)
             Add-Rule $s 43 48 917 48 $C.Gold 1
+            Add-Ornament $s 'mao-ribbon-gold.png' '封面红绸' 695 72 250 79
             Add-Text $s '2021.07.01' 763 18 154 26 16 $C.LightGold -Serif -Align 3 -Middle
-            Add-Text $s '百年回望，何以开新局' 42 63 876 90 65 $C.LightGold -Serif -Bold -Middle -SingleLine -Role 'Title'
+            Add-Text $s $d.title 42 55 876 98 71 $C.LightGold -Calligraphy -Middle -SingleLine -Role 'Title'
             Add-Cue $s $n -Duration .45
             $n=Start-Cue $s
-            Add-Text $s '《在庆祝中国共产党成立100周年大会上的讲话》研读' 46 154 862 35 23 $C.White -Serif -Middle -SingleLine -Role 'Subtitle'
+            Add-Text $s $d.lead 46 154 862 35 23 $C.White -Serif -Middle -SingleLine -Role 'Subtitle'
             Add-Text $s '东北大学《习近平新时代中国特色社会主义思想概论》课程汇报' 47 192 865 25 14.5 $C.LightGold -Middle
             Add-Cue $s $n -Duration .34
         }
         2 {
-            Add-Heading $s $d '百年坐标' -Paper
+            Add-Heading $s $d '百年坐标' -Display
             Add-Photo $s 'square' 381 153 198 176 '' .53 .38 -Bleed
             $n=Start-Cue $s
             Add-Rule $s 53 365 908 365 $C.Gold 1.35 $true
             Add-Cue $s $n -Effect wipe -Duration .42
             $n=Start-Cue $s
-            Add-Block $s '全面建成小康社会' '绝对贫困问题得到历史性解决，人民生活和公共服务有了进一步发展的基础。' 44 180 308 165 -TitleSize 24
+            Add-Text $s $d.rows[0][0] 44 153 305 27 15 $C.Red -Bold -Middle
+            Add-Block $s $d.rows[0][1] $d.rows[0][2] 44 185 306 138 -TitleSize 24 -BodySize 19
             Add-Cue $s $n
             $n=Start-Cue $s
             Add-Box $s 471 356 18 18 $C.Red $C.LightGold '!!讲话转折' 9
             Add-Text $s '2021.07.01' 336 390 288 55 34 $C.Deep -Serif -Bold -Align 2 -Middle
             Add-Cue $s $n -Duration .35
             $n=Start-Cue $s
-            Add-Block $s '全面建成社会主义现代化强国' '第二个百年奋斗目标开启。讲话以九项要求回答，新的发展条件怎样转化为继续前进的力量。' 611 181 305 165 -TitleSize 20 -BodySize 19
+            Add-Text $s $d.rows[1][0] 611 153 306 27 15 $C.Red -Bold -Middle
+            Add-Block $s $d.rows[1][1] $d.rows[1][2] 611 185 307 138 -TitleSize 20 -BodySize 19
+            Add-Rule $s 187 456 772 456 $C.Gold .8
+            Add-Text $s $d.bridge 185 465 590 30 17 $C.Deep -Align 2 -Middle -SingleLine
             Add-Cue $s $n
         }
         3 {
-            Add-Heading $s $d '文本结构'
+            Add-Heading $s $d '文本结构' -Display
             Add-Box $s 462 148 13 13 $C.Red '' '!!讲话转折' 9
             for ($j=0;$j -lt 3;$j++) {
                 $n=Start-Cue $s
@@ -304,17 +326,21 @@ function Draw-Slide($s, $d, [int]$page) {
                 $fill=@($C.Cream,$C.Deep,$C.Cream)[$j]
                 $dark=$j -eq 1
                 $fg=if ($dark) { $C.LightGold } else { $C.Deep }
-                Add-Box $s $x 171 273 302 $fill '' '篇章底色'
-                Add-Text $s $r[0] ($x+16) 185 240 29 16 $fg -Bold -Middle
-                Add-Block $s $r[1] $r[2] ($x+16) 224 244 95 -Dark:$dark
-                Add-Rule $s ($x+16) 329 ($x+247) 329 $C.Gold .75
-                Add-Block $s $r[3] $r[4] ($x+16) 345 242 121 -Dark:$dark -BodySize 19
-                if ($j -lt 2) { Add-Rule $s ($x+275) 326 ($x+295) 326 $C.Gold 1.4 $true }
+                Add-Box $s $x 171 273 277 $fill '' '篇章底色'
+                Add-Text $s $r[0] ($x+16) 180 240 38 24 $fg -Calligraphy -Middle
+                Add-Block $s $r[1] $r[2] ($x+16) 217 244 93 -Dark:$dark -BodySize 18.5
+                Add-Rule $s ($x+16) 314 ($x+247) 314 $C.Gold .75
+                Add-Block $s $r[3] $r[4] ($x+16) 325 242 116 -Dark:$dark -BodySize 18.5
+                if ($j -lt 2) { Add-Rule $s ($x+275) 312 ($x+295) 312 $C.Gold 1.4 $true }
+                if ($j -eq 2) {
+                    Add-Rule $s 43 467 915 467 $C.Gold .8
+                    Add-Text $s $d.bridge 43 473 871 34 17 $C.Deep -Middle -SingleLine
+                }
                 Add-Cue $s $n -Duration .34
             }
         }
         4 {
-            Add-Heading $s $d '档案与主题' -Paper
+            Add-Heading $s $d '档案与主题'
             $n=Start-Cue $s
             Add-Photo $s 'may-fourth' 41 148 272 184 '1919年，北京学生讲演' .49 .54 -Bleed
             Add-Photo $s 'new-youth' 326 148 115 184 '《新青年》' .5 .5 -Fit -Bleed
@@ -326,11 +352,11 @@ function Draw-Slide($s, $d, [int]$page) {
             Add-Block $s '思想进入有组织的实践' '马克思列宁主义同中国工人运动相结合，1921年中国共产党成立。' 481 348 436 104
             Add-Cue $s $n
             $n=Start-Cue $s
-            Add-Text $s '为中国人民谋幸福，为中华民族谋复兴' 42 466 876 42 27 $C.Deep -Serif -Bold -Middle
+            Add-Text $s '为中国人民谋幸福，为中华民族谋复兴' 42 462 876 46 33 $C.Deep -Calligraphy -Middle
             Add-Cue $s $n -Duration .35
         }
         5 {
-            Add-Heading $s $d '百年长卷' -Paper
+            Add-Heading $s $d '百年长卷' -Display
             $keys=@('nanjing-1949','faw-1956','bund-1990','poverty-community')
             $caps=@('1949年，南京总统府','1956年，首批解放牌汽车出厂','1990年，上海外滩','2020年，云南泸水安置社区')
             Add-Box $s 42 135 877 2 $C.Gold '' '长卷边线'
@@ -346,7 +372,7 @@ function Draw-Slide($s, $d, [int]$page) {
             Add-Track $s 0 -Overview
         }
         6 {
-            Add-Heading $s $d '百年长卷' -Paper
+            Add-Heading $s $d '百年长卷'
             Add-Track $s 0
             $n=Start-Cue $s
             Add-Photo $s 'found2' 42 149 505 289 '1949年10月1日，开国大典现场' .46 .52 -Bleed
@@ -361,7 +387,7 @@ function Draw-Slide($s, $d, [int]$page) {
             Add-Cue $s $n
         }
         7 {
-            Add-Heading $s $d '百年长卷' -Paper
+            Add-Heading $s $d '百年长卷'
             Add-Track $s 1
             $n=Start-Cue $s
             Add-Photo $s 'constitution' 42 148 468 195 '1954年，一届全国人大一次会议通过宪法' .52 .46 -Bleed
@@ -376,7 +402,7 @@ function Draw-Slide($s, $d, [int]$page) {
             Add-Cue $s $n
         }
         8 {
-            Add-Heading $s $d '百年长卷' -Paper
+            Add-Heading $s $d '百年长卷'
             Add-Track $s 2
             $n=Start-Cue $s
             Add-Photo $s 'reform' 42 150 423 161 '1978年，十一届三中全会会场' .48 .44 -Bleed
@@ -394,7 +420,7 @@ function Draw-Slide($s, $d, [int]$page) {
             Add-Cue $s $n -Duration .45
         }
         9 {
-            Add-Heading $s $d '百年长卷' -Paper
+            Add-Heading $s $d '百年长卷'
             Add-Track $s 3
             $n=Start-Cue $s
             for($j=0;$j -lt 3;$j++) {
@@ -419,7 +445,7 @@ function Draw-Slide($s, $d, [int]$page) {
             Add-Cue $s $n
         }
         10 {
-            Add-Heading $s $d '原典细读' -Dark
+            Add-Heading $s $d '原典细读' -Dark -Display
             Add-Photo $s 'manifesto' 42 161 222 158 '' .49 .55 -Bleed
             Add-Photo $s 'li-dazhao' 42 330 106 144 '' .5 .5 -Fit -Bleed
             Add-Photo $s 'lamp-interior' 158 330 106 144 '' .51 .50 -Bleed
@@ -436,7 +462,7 @@ function Draw-Slide($s, $d, [int]$page) {
             Add-Box $s 293 491 41 3 $C.LightGold '' '!!研读焦点'
         }
         11 {
-            Add-Heading $s $d '原典细读'
+            Add-Heading $s $d '原典细读' -Display
             $n=Start-Cue $s
             Add-Text $s '讲话原文' 43 136 540 28 18 $C.Deep -Serif -Bold -Middle
             for ($j=0;$j -lt 9;$j++) {
@@ -462,13 +488,15 @@ function Draw-Slide($s, $d, [int]$page) {
             Add-Heading $s $d '第1、9项　领导与建设'
             Add-StudyTrack $s 0
             $n=Start-Cue $s
-            Add-Text $s '充分发挥党总揽全局、协调各方的领导核心作用' 43 153 879 55 27 $C.Deep -Serif -Bold -Middle -SingleLine
+            Add-Rule $s 42 151 916 151 $C.Gold .8
+            Add-Text $s '充分发挥党总揽全局、协调各方的领导核心作用' 43 159 879 54 31 $C.Deep -Calligraphy -Middle -SingleLine
             Add-Cue $s $n
             for($j=0;$j -lt 3;$j++) {
                 $n=Start-Cue $s
                 $r=$d.rows[$j];$x=42+298*$j
-                Add-Box $s $x 249 274 143 $C.Cream '' '关系底色'
-                Add-Block $s $r[0] $r[1] ($x+12) 256 250 128 -TitleSize 20 -BodySize 19
+                Add-Box $s $x 231 274 161 $C.White $C.Rule '关系底色'
+                Add-Box $s $x 231 274 3 $C.Red '' '关系页签'
+                Add-Block $s $r[0] $r[1] ($x+14) 242 246 144 -TitleSize 22 -BodySize 18.5
                 if ($j -lt 2) { Add-Rule $s ($x+279) 315 ($x+295) 315 $C.Red 1.4 $true }
                 Add-Cue $s $n -Duration .32
             }
@@ -476,11 +504,11 @@ function Draw-Slide($s, $d, [int]$page) {
             Add-Rule $s 774 396 774 448 $C.Gold 1.4
             Add-Rule $s 774 448 171 448 $C.Gold 1.4
             Add-Rule $s 171 448 171 395 $C.Gold 1.4 $true
-            Add-Text $s '增强持续履行领导责任的能力' 275 452 415 27 16.5 $C.Deep -Bold -Align 2 -Middle
+            Add-Text $s $d.bridge 205 452 563 31 17 $C.Deep -Bold -Align 2 -Middle -SingleLine
             Add-Cue $s $n
         }
         13 {
-            Add-Heading $s $d '第2项　人民立场' -Paper
+            Add-Heading $s $d '第2项　人民立场'
             Add-StudyTrack $s 1
             $keys=@('founding','workers','rural-school')
             $caps=@('1949年，开国大典群众','20世纪60年代初，大庆油田工人','2018年，小岗学校课堂')
@@ -495,7 +523,7 @@ function Draw-Slide($s, $d, [int]$page) {
             }
         }
         14 {
-            Add-Heading $s $d '第3项　理论创新' -Dark
+            Add-Heading $s $d '第3项　理论创新' -Dark -Display
             Add-StudyTrack $s 2 -Dark
             $n=Start-Cue $s
             Add-Text $s '马克思主义基本原理' 42 145 573 50 29 $C.LightGold -Serif -Bold -Align 2 -Middle
@@ -507,10 +535,12 @@ function Draw-Slide($s, $d, [int]$page) {
                 Add-Block $s $r[0] $r[1] $x 230 276 112 -Dark -TitleSize 17.5 -BodySize 18
             }
             Add-Box $s 651 151 267 327 $C.Cream '' '2023年文献页'
+            Add-Box $s 658 158 253 313 '' $C.Rule '文献页内框'
+            Add-Ornament $s 'mao-paperclip.png' '文献页纸夹' 877 135 18 53
             Add-Text $s '2023年6月2日' 669 174 234 27 16 $C.Red -Bold -Middle
             Add-Text $s "文化传承发展`n座谈会" 669 207 232 73 23 $C.Deep -Serif -Bold
             Add-Rule $s 669 290 898 290 $C.Gold 1
-            Add-Text $s "彼此契合`n互相成就" 669 304 232 70 23 $C.Deep -Serif -Bold
+            Add-Text $s "彼此契合`n互相成就" 669 303 232 75 27 $C.Deep -Calligraphy
             Add-Text $s '民为邦本与人民至上相通，各有历史内涵。' 669 390 225 75 17.5 $C.Ink
             Add-Cue $s $n -Duration .43
             $n=Start-Cue $s
@@ -556,18 +586,20 @@ function Draw-Slide($s, $d, [int]$page) {
             }
             Add-Cue $s $n
             $n=Start-Cue $s
-            Add-Box $s 465 162 450 291 $C.Deep '' '双向关系底板'
-            Add-Text $s '发展' 488 252 111 63 36 $C.LightGold -Serif -Bold -Align 2 -Middle
-            Add-Text $s '安全' 776 252 115 63 36 $C.LightGold -Serif -Bold -Align 2 -Middle
+            Add-Box $s 465 162 450 285 $C.Deep '' '双向关系底板'
+            Add-Box $s 474 170 432 269 '' $C.Gold '双向关系内框'
+            Add-Text $s '发展' 488 252 111 63 42 $C.LightGold -Calligraphy -Align 2 -Middle
+            Add-Text $s '安全' 776 252 115 63 42 $C.LightGold -Calligraphy -Align 2 -Middle
             Add-Rule $s 590 263 781 263 $C.Gold 2 $true
             Add-Rule $s 781 319 590 319 $C.Gold 2 $true
             Add-Text $s '积累保障能力' 591 229 190 28 16 $C.White -Align 2 -Middle
             Add-Text $s '保持稳定条件' 591 329 190 28 16 $C.White -Align 2 -Middle
             Add-Text $s '在发展决策中识别风险，把保障能力纳入部署。' 483 389 414 47 17.5 $C.White -Align 2 -Middle
+            Add-Text $s $d.bridge 465 455 450 30 16 $C.Deep -Middle -SingleLine
             Add-Cue $s $n -Duration .45
         }
         17 {
-            Add-Heading $s $d '第6、8项　团结与合作' -Paper
+            Add-Heading $s $d '第6、8项　团结与合作'
             Add-StudyTrack $s 5
             $n=Start-Cue $s
             Add-Photo $s 'geneva' 42 149 234 326 '2017年，日内瓦万国宫演讲' .50 .50 -Bleed
@@ -588,7 +620,7 @@ function Draw-Slide($s, $d, [int]$page) {
             Add-Cue $s $n
         }
         18 {
-            Add-Heading $s $d '教材对读' -Paper
+            Add-Heading $s $d '教材对读' -Display
             Add-Photo $s 'textbook-cover' 42 156 191 266 '' .50 .50 -Fit -Bleed
             Add-Text $s '2023年版统编教材' 42 438 191 28 16 $C.Deep -Bold -Align 2 -Middle
             for ($j=0;$j -lt 3;$j++) {
@@ -602,7 +634,7 @@ function Draw-Slide($s, $d, [int]$page) {
             }
         }
         19 {
-            Add-Heading $s $d '以人民为中心　昭觉实践' -Paper
+            Add-Heading $s $d '以人民为中心　昭觉实践'
             $keys = @('ladder-overview', 'home', 'village-school')
             $caps = @('阿土列尔村悬崖钢梯', '2020年，昭觉南坪社区', '2026年，昭觉安置点学校')
             $focus = @(0.95, 0.97, 0.53)
@@ -616,7 +648,7 @@ function Draw-Slide($s, $d, [int]$page) {
             }
         }
         20 {
-            Add-Heading $s $d '全过程人民民主　虹桥实践' -Paper
+            Add-Heading $s $d '全过程人民民主　虹桥实践'
             Add-Photo $s 'crossing' 42 150 538 202 '上海市盲童学校附近试点路口' .51 .55 -Bleed
             Add-Photo $s 'crossing-detail' 597 150 321 202 '路口过街提示试点设备' .61 .55 -Bleed
             for($j=0;$j -lt 3;$j++) {
@@ -629,22 +661,24 @@ function Draw-Slide($s, $d, [int]$page) {
             }
         }
         21 {
-            Add-Heading $s $d '青年寄语' -Paper
+            Add-Heading $s $d '青年寄语' -Display
             for($j=0;$j -lt 2;$j++) {
                 $n=Start-Cue $s
                 $x=42+443*$j
                 $key=@('youth','campus')[$j];$cap=@('2021年，庆祝大会青少年代表献词','东北大学校园')[$j]
                 Add-Photo $s $key $x 152 426 226 $cap .54 .42 -Bleed
-                Add-Block $s $d.rows[$j][0] $d.rows[$j][1] $x 384 422 106 -TitleSize 22 -BodySize 19
+                Add-Block $s $d.rows[$j][0] $d.rows[$j][1] $x 382 424 75 -TitleSize 22 -BodySize 18.5
                 Add-Cue $s $n
             }
-            Add-Box $s 43 513 37 3 $C.Red '' '!!开新局'
+            Add-Box $s 43 504 37 3 $C.Red '' '!!开新局'
             $n=Start-Cue $s
-            Add-Text $s $d.rows[2][1] 43 478 870 30 17.5 $C.Deep -Bold -Middle -SingleLine
+            Add-Box $s 42 462 874 37 $C.Cream '' '实践提示底色'
+            Add-Text $s $d.rows[2][0] 53 463 130 34 16.5 $C.Red -Bold -Middle -SingleLine
+            Add-Text $s $d.rows[2][1] 184 463 718 34 17.5 $C.Deep -Middle -SingleLine
             Add-Cue $s $n
         }
         22 {
-            Add-Heading $s $d '' -Dark
+            Add-Heading $s $d '' -Dark -Display
             Add-Box $s 43 136 82 3 $C.LightGold '' '!!开新局'
             $n=Start-Cue $s
             for($j=0;$j -lt 2;$j++) {
@@ -668,10 +702,19 @@ function Draw-Slide($s, $d, [int]$page) {
             Add-Rule $s 613 407 650 407 $C.Gold 1.3 $true
             Add-Box $s 660 165 248 293 $C.Deep $C.Gold '数字研读书封面' 5
             Add-Box $s 669 173 230 277 '' $C.Gold '封面内框' 5
-            Add-Text $s '东北大学　经典研读' 681 196 205 28 15.5 $C.LightGold -Serif -Align 2 -Middle
-            Add-Text $s "百年回望，`n何以开新局" 682 246 204 109 31 $C.LightGold -Serif -Bold -Align 2 -Middle
+            Add-Ornament $s 'mao-book.png' '书封图标' 774 192 20 18.5
+            Add-Text $s '东北大学　经典研读' 681 219 205 26 14.5 $C.LightGold -Serif -Align 2 -Middle
+            Add-Text $s "百年回望，`n何以开新局" 682 247 204 109 34 $C.LightGold -Calligraphy -Align 2 -Middle
             Add-Rule $s 699 367 870 367 $C.Gold .75
-            Add-Text $s '打开数字研读书 →' 681 390 208 39 17 $C.White -Bold -Align 2 -Middle -Link 'https://2711944586.github.io/xg/#cover' -Role '数字研读书链接'
+            Add-Box $s 705 389 158 38 $C.LightGold '' '入口底色' 5
+            Add-Text $s '打开数字研读书' 709 388 150 39 17 $C.Wine -Bold -Align 2 -Middle
+            Add-Box $s 660 165 248 293 $C.Deep '' '打开数字研读书链接'
+            $linkArea = $s.Shapes.Item($s.Shapes.Count)
+            $linkArea.Fill.Transparency = 1
+            $linkArea.AlternativeText = '打开数字研读书'
+            $action = $linkArea.ActionSettings.Item(1)
+            $action.Action = 7
+            $action.Hyperlink.Address = 'https://2711944586.github.io/xg/#cover'
             Add-Cue $s $n
         }
     }
