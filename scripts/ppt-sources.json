@@ -1,0 +1,446 @@
+{
+  "documents": {
+    "speech": [
+      "新华社，七一讲话全文（2021-07-01）",
+      "https://www.xinhuanet.com/politics/leaders/2021-07/01/c_1127615334.htm"
+    ],
+    "resolution": [
+      "党的百年奋斗重大成就和历史经验决议（2021）",
+      "https://www.12371.cn/2021/11/16/ARTI1637053281483114.shtml"
+    ],
+    "congress": [
+      "党的二十大报告（2022-10-16），第二、三部分",
+      "https://www.gov.cn/xinwen/2022-10/25/content_5721685.htm"
+    ],
+    "culture": [
+      "文化传承发展座谈会讲话（2023-06-02），新华社",
+      "https://www.xinhuanet.com/politics/2023-08/31/c_1129837816.htm"
+    ],
+    "textbook": [
+      "《习近平新时代中国特色社会主义思想概论》，高教社、人民出版社（2023年8月）",
+      "https://xuanshu.hep.com.cn/front/book/findBookDetails?bookId=64d518c9938b7cc2960f0bbe"
+    ],
+    "neu": [
+      "新华社：习近平给东北大学全体师生的回信",
+      "https://www.xinhuanet.com/politics/leaders/2023-09/16/c_1129866702.htm"
+    ],
+    "whitepaper": [
+      "国务院新闻办《人类减贫的中国实践》白皮书",
+      "https://www.gov.cn/zhengce/2021-04/06/content_5597952.htm"
+    ],
+    "poverty": [
+      "新华社《出悬崖记》（2020-05-13）",
+      "https://www.xinhuanet.com/politics/2020-05/13/c_1125980517.htm"
+    ],
+    "school": [
+      "新华社《从藤梯到楼梯 大凉山学子走上求学新路》",
+      "https://www.xinhuanet.com/20260905/d44c550299344696a4e061ccac59a0c0/c.html"
+    ],
+    "hongqiao": [
+      "《解放日报》：虹桥联系点案例（长宁区政府转载）",
+      "https://www.shcn.gov.cn/col7404/20250430/1289148.html"
+    ],
+    "law": [
+      "《中华人民共和国无障碍环境建设法》第二十三条",
+      "https://www.gov.cn/yaowen/liebiao/202306/content_6888910.htm"
+    ],
+    "crossing": [
+      "澎湃号·政务，上海新型过街语音提示设备试点（2023年）",
+      "https://m.thepaper.cn/newsDetail_forward_23167484"
+    ],
+    "plaza": [
+      "新华社：庆祝大会天安门广场全景（2021-07-01）",
+      "https://www.xinhuanet.com/photo/2021-07/01/c_1127615905.htm"
+    ],
+    "speechPhoto": [
+      "新华社：庆祝大会现场，李学仁摄（2021-07-01）",
+      "https://www.xinhuanet.com/photo/2021-07/01/c_1127614524_5.htm"
+    ],
+    "podium": [
+      "新华社：庆祝大会现场发表讲话（2021-07-01）",
+      "https://www.xinhuanet.com/photo/2021-07/01/c_1127614524.htm"
+    ],
+    "venue": [
+      "新华社《开天辟地》：会址、译本、红船、八角楼",
+      "https://www.xinhuanet.com/20240630/6dd2267b19204b60a9133aae79a64df8/c.html"
+    ],
+    "founding": [
+      "新华社：开国大典影像（1949-10-01摄）",
+      "https://www.xinhuanet.com/politics/2019-09/02/c_1124952406.htm"
+    ],
+    "gallery": [
+      "新华社《硬核实力（上篇）》：工业建设、青藏科考",
+      "https://www.xinhuanet.com/expo/20241010/64613fb11db64281822c379af1499586/c.html"
+    ],
+    "reform": [
+      "中国共产党新闻网：十一届三中全会会场照片",
+      "https://cpc.people.com.cn/GB/143527/147177/8851490.html"
+    ],
+    "contract": [
+      "新华网《小岗，与时代同行》：契约、稻田与课堂",
+      "https://www.xinhuanet.com/politics/2018-10/15/c_1123560300.htm"
+    ],
+    "geneva": [
+      "新华社：日内瓦高级别会议，饶爱民摄（2017-01-18）",
+      "https://www.xinhuanet.com/politics/2017-01/19/c_1120340049.htm"
+    ],
+    "youth": [
+      "新华社：庆祝大会青年代表献词（李尕摄）",
+      "https://www.xinhuanet.com/photo/2021-07/01/c_1127615905_28.htm"
+    ],
+    "campus": [
+      "东北大学官网·走进东大·校园生活",
+      "https://www.neu.edu.cn/zjdd/xysh.htm"
+    ],
+    "mayFourth": [
+      "杜克大学甘博摄影档案，1919年6月3日北京学生讲演",
+      "https://repository.duke.edu/dc/gamble/gamble_260A_1489"
+    ],
+    "fuxing": [
+      "Wikimedia Commons 摄影档案",
+      "https://commons.wikimedia.org/wiki/File:CR400AF-2014_with_prunus_blossoms_near_Shijingshannan_(20250320111231).jpg"
+    ],
+    "futian": [
+      "Wikimedia Commons 摄影档案",
+      "https://commons.wikimedia.org/wiki/File:Civic_Centre_and_Futian_CBD,_Shenzhen_-_20251227,_views_from_Lianhuashan_Park.jpg"
+    ],
+    "nanjing": [
+      "解放军进入南京总统府。1949年4月，邹健东摄。公有领域。",
+      "https://commons.wikimedia.org/wiki/File:People%27s_Liberation_Army_occupied_the_presidential_palace_1949.jpg"
+    ],
+    "faw": [
+      "长春一汽首批解放牌汽车出厂。1956年，袁苓摄。公有领域。",
+      "https://commons.wikimedia.org/wiki/File:Chinese_people%27s_pride.jpg"
+    ],
+    "daxing": [
+      "北京大兴国际机场航站楼。2024年5月20日，H2v5o68z 摄。CC0。",
+      "https://commons.wikimedia.org/wiki/File:Interior_of_Beijing_Daxing_International_Airport_6.jpg"
+    ],
+    "newYouth": [
+      "《新青年》第二卷第一号封面。北京大学图书馆藏，Charlie fong 上传。公有领域。",
+      "https://commons.wikimedia.org/wiki/File:新青年封面.jpg"
+    ],
+    "constitution": [
+      "第一届全国人民代表大会第一次会议。1954年9月20日，摄影者不详。维基共享资源条目转引新浪历史，标注中国公有领域。",
+      "https://commons.wikimedia.org/wiki/File:Members_stood_up_and_applauded_after_adopted_the_Constitution_of_the_People%27s_Republic_of_China_in_1954.jpg"
+    ],
+    "bund": [
+      "1990年上海外滩。Dupont66，CC BY 4.0。",
+      "https://commons.wikimedia.org/wiki/File:Shanghai,_China,_1990.jpg"
+    ],
+    "yangshan": [
+      "上海洋山港。Gmbsfd，2017年9月23日。",
+      "https://commons.wikimedia.org/wiki/File:Yangshan_Port_20170923-1.jpg"
+    ],
+    "partyMuseum": [
+      "中国共产党历史展览馆外景。2021年11月23日，N509FZ 摄。CC BY-SA 4.0。",
+      "https://commons.wikimedia.org/wiki/File:Museum_of_the_Communist_Party_of_China_%2820211123140738%29.jpg"
+    ],
+    "solar": [
+      "青海龙羊峡光伏园区 Landsat 影像。USGS/NASA Landsat，2017年。",
+      "https://commons.wikimedia.org/wiki/File:Longyangxia_solar_2017.jpg"
+    ],
+    "bridge": [
+      "港珠澳大桥。LN9267，2025年6月22日。",
+      "https://commons.wikimedia.org/wiki/File:Hong_Kong-Zhuhai-Macau_Bridge_22-06-2025(1).jpg"
+    ],
+    "lujiazui": [
+      "从外滩望陆家嘴。2024年6月21日，Yumeto 摄。CC BY-SA 4.0。",
+      "https://commons.wikimedia.org/wiki/File:20240621_Lujiazui_seen_from_the_Bund.jpg"
+    ],
+    "centenaryCrowd": [
+      "新华社庆祝大会现场摄影专题",
+      "https://www.xinhuanet.com/photo/2021-07/01/c_1127615905_3.htm"
+    ]
+  },
+  "photos": {
+    "plaza": {
+      "file": "plaza.jpg",
+      "label": "2021年7月1日，天安门广场庆祝大会全景拼接，新华社",
+      "source": "plaza",
+      "url": "https://www.xinhuanet.com/photo/2021-07/01/1127615905_16251499835881n.jpg"
+    },
+    "square": {
+      "file": "square.jpg",
+      "label": "2021年7月1日，习近平在庆祝大会上发表讲话，新华社",
+      "source": "podium",
+      "url": ""
+    },
+    "found2": {
+      "file": "found2.jpg",
+      "label": "1949年10月1日，天安门城楼和开国大典现场群众，新华社档案",
+      "source": "founding",
+      "url": ""
+    },
+    "manifesto": {
+      "file": "manifesto.jpg",
+      "label": "中共一大纪念馆展出的陈望道译《共产党宣言》首个中文全译本，刘颖摄",
+      "source": "venue",
+      "url": ""
+    },
+    "reform": {
+      "file": "reform.jpg",
+      "label": "1978年，邓小平、陈云在党的十一届三中全会会场，中国共产党新闻网",
+      "source": "reform",
+      "url": ""
+    },
+    "youth": {
+      "file": "youth.jpg",
+      "label": "2021年7月1日，庆祝大会上共青团员和少先队员代表献词，李尕摄",
+      "source": "youth",
+      "url": ""
+    },
+    "may-fourth": {
+      "file": "may-fourth.jpg",
+      "label": "1919年6月3日，北京学生讲演，西德尼·D·甘博摄",
+      "source": "mayFourth",
+      "url": "https://commons.wikimedia.org/wiki/File:Student_Demonstrations,_June_4th_and_5th,_1919_1.jpg"
+    },
+    "archive-left": {
+      "file": "archive-left.jpg",
+      "label": "上海兴业路中共一大会址今景，刘颖摄",
+      "source": "venue",
+      "url": ""
+    },
+    "anshan": {
+      "file": "anshan.jpg",
+      "label": "1953年，鞍钢技术员在工地定中心线，王纯德摄",
+      "source": "gallery",
+      "url": ""
+    },
+    "dam": {
+      "file": "dam.jpg",
+      "label": "刘家峡水电站施工，李介范摄",
+      "source": "gallery",
+      "url": ""
+    },
+    "power": {
+      "file": "power.jpg",
+      "label": "1961年9月，上海电机厂，左家忠摄",
+      "source": "gallery",
+      "url": ""
+    },
+    "contract": {
+      "file": "contract.jpg",
+      "label": "小岗村“大包干”契约，新华社资料照片",
+      "source": "contract",
+      "url": ""
+    },
+    "village-school": {
+      "file": "village-school.jpg",
+      "label": "2026年9月，新华社走访昭觉县易地扶贫搬迁安置点学校",
+      "source": "school",
+      "url": ""
+    },
+    "j7": {
+      "file": "j7.jpg",
+      "label": "2018年4月18日，长春一汽解放J7下线，许畅摄",
+      "source": "gallery",
+      "url": ""
+    },
+    "founding": {
+      "file": "founding.jpg",
+      "label": "1949年10月1日，参加开国大典的群众，石少华摄",
+      "source": "founding",
+      "url": ""
+    },
+    "rural-school": {
+      "file": "rural-school.jpg",
+      "label": "2018年，小岗学校学生上课，才扬摄",
+      "source": "contract",
+      "url": ""
+    },
+    "culture": {
+      "file": "culture.jpg",
+      "label": "2023年6月1日，习近平在中国国家版本馆考察，鞠鹏摄",
+      "source": "culture",
+      "url": ""
+    },
+    "river": {
+      "file": "river.jpg",
+      "label": "1973—1976年青藏高原综合科考，测量雅鲁藏布江加查瀑布，宋恺如摄",
+      "source": "gallery",
+      "url": ""
+    },
+    "geneva": {
+      "file": "geneva.jpg",
+      "label": "2017年1月18日，日内瓦万国宫高级别会议演讲，饶爱民摄",
+      "source": "geneva",
+      "url": ""
+    },
+    "textbook-cover": {
+      "file": "textbook-cover.jpg",
+      "label": "《习近平新时代中国特色社会主义思想概论》出版社书目封面",
+      "source": "textbook",
+      "url": "https://hepshow-image-formal.oss-cn-beijing.aliyuncs.com/bookCover/2026-12-1w/6b11a03be4b0de2f06081b32.jpg"
+    },
+    "ladder-person": {
+      "file": "ladder-person.jpg",
+      "label": "2020年5月13日，阿土列尔村村民沿悬崖钢梯下山，王曦摄",
+      "source": "poverty",
+      "url": "https://www.xinhuanet.com/politics/2020-05/13/1125980517_15893658564471n.jpg"
+    },
+    "home": {
+      "file": "home.jpg",
+      "label": "2020年5月13日，阿土列尔村搬迁居民在昭觉县南坪社区新居阳台，王曦摄",
+      "source": "poverty",
+      "url": ""
+    },
+    "crossing": {
+      "file": "crossing.jpg",
+      "label": "上海市盲童学校附近，定向过街语音提示试点路口，政务报道图片",
+      "source": "crossing",
+      "url": ""
+    },
+    "crossing-detail": {
+      "file": "crossing-detail.jpg",
+      "label": "上海过街语音提示试点现场，政务报道图片",
+      "source": "crossing",
+      "url": ""
+    },
+    "campus": {
+      "file": "campus.jpg",
+      "label": "东北大学校园及体育场实景，东北大学官网",
+      "source": "campus",
+      "url": "https://www.neu.edu.cn/__local/E/0C/EE/2CBAEB1681160F14815AC9AF7BD_E6ECE776_222BCB.jpg"
+    },
+    "shenzhen-futian": {
+      "file": "shenzhen-futian.jpg",
+      "label": "2025年12月，从莲花山公园望深圳市民中心与福田中心区，Pathfinbird摄",
+      "source": "futian",
+      "url": ""
+    },
+    "fuxing": {
+      "file": "fuxing.jpg",
+      "label": "2025年3月，北京石景山南附近的复兴号列车，N509FZ摄",
+      "source": "fuxing",
+      "url": ""
+    },
+    "archive-interior": {
+      "file": "archive-interior.jpg",
+      "label": "上海中共一大会址室内陈设，中共一大纪念馆供图，取自新华社双幅档案图版",
+      "source": "venue",
+      "url": ""
+    },
+    "redboat-exterior": {
+      "file": "redboat-exterior.jpg",
+      "label": "嘉兴南湖红船实景，取自新华社双幅档案图版",
+      "source": "venue",
+      "url": ""
+    },
+    "oil-lamp": {
+      "file": "oil-lamp.jpg",
+      "label": "井冈山八角楼清油灯展品，取自新华社双幅档案图版",
+      "source": "venue",
+      "url": ""
+    },
+    "lamp-interior": {
+      "file": "lamp-interior.jpg",
+      "label": "井冈山八角楼旧居内景，取自新华社双幅档案图版",
+      "source": "venue",
+      "url": ""
+    },
+    "nanjing-1949": {
+      "file": "nanjing-1949.jpg",
+      "label": "1949年4月，南京总统府。邹健东摄",
+      "source": "nanjing",
+      "url": ""
+    },
+    "faw-1956": {
+      "file": "faw-1956.jpg",
+      "label": "1956年，长春一汽首批汽车出厂。袁苓摄",
+      "source": "faw",
+      "url": ""
+    },
+    "daxing-terminal": {
+      "file": "daxing-terminal.jpg",
+      "label": "2024年，北京大兴国际机场航站楼",
+      "source": "daxing",
+      "url": ""
+    },
+    "new-youth": {
+      "file": "new-youth.jpg",
+      "label": "《新青年》第二卷第一号封面，北京大学图书馆藏",
+      "source": "newYouth",
+      "url": ""
+    },
+    "constitution": {
+      "file": "constitution.jpg",
+      "label": "1954年9月20日，首部宪法表决通过，代表起立鼓掌。摄影者不详",
+      "source": "constitution",
+      "url": ""
+    },
+    "bund-1990": {
+      "file": "bund-1990.jpg",
+      "label": "1990年，上海外滩",
+      "source": "bund",
+      "url": ""
+    },
+    "land-title": {
+      "file": "land-title.jpg",
+      "label": "2015年，小岗村农民展示农村土地承包经营权证。刘军喜摄",
+      "source": "contract",
+      "url": ""
+    },
+    "yangshan": {
+      "file": "yangshan.jpg",
+      "label": "2017年，上海洋山港，Gmbsfd摄",
+      "source": "yangshan",
+      "url": ""
+    },
+    "rural-work": {
+      "file": "rural-work.jpg",
+      "label": "2018年，小岗村农民驾驶收割机收获水稻。刘军喜摄",
+      "source": "contract",
+      "url": ""
+    },
+    "party-museum": {
+      "file": "party-museum.jpg",
+      "label": "2021年，中国共产党历史展览馆",
+      "source": "partyMuseum",
+      "url": ""
+    },
+    "workers": {
+      "file": "workers.jpg",
+      "label": "20世纪60年代初，大庆油田工人破冰取水。新华社发",
+      "source": "gallery",
+      "url": ""
+    },
+    "research": {
+      "file": "research.jpg",
+      "label": "2019年，极地科考破冰船在南极圈内浮冰区航行。刘诗平摄",
+      "source": "gallery",
+      "url": ""
+    },
+    "longyangxia": {
+      "file": "longyangxia.jpg",
+      "label": "2017年，青海龙羊峡光伏园区卫星影像。USGS/NASA Landsat",
+      "source": "solar",
+      "url": ""
+    },
+    "bay-bridge": {
+      "file": "bay-bridge.jpg",
+      "label": "2025年，港珠澳大桥，LN9267摄",
+      "source": "bridge",
+      "url": ""
+    },
+    "lujiazui-night": {
+      "file": "lujiazui-night.jpg",
+      "label": "2024年，从外滩望陆家嘴，Yumeto摄",
+      "source": "lujiazui",
+      "url": ""
+    },
+    "centenary-crowd": {
+      "file": "centenary-crowd.jpg",
+      "label": "2021年7月1日，天安门广场庆祝大会，殷刚摄",
+      "source": "centenaryCrowd",
+      "url": "https://www.xinhuanet.com/photo/2021-07/01/1127615905_16251499836501n.jpg"
+    },
+    "heritage": {
+      "file": "heritage.jpg",
+      "label": "2023年7月26日，三星堆博物馆文物保护与修复馆，谢环驰摄",
+      "source": "culture",
+      "url": "https://www.xinhuanet.com/politics/2023-08/31/1129837816_16934665801801n.jpg"
+    }
+  }
+}

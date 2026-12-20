@@ -1,21 +1,20 @@
 # 百年回望，何以开新局
 
-2021年7月1日讲话经典研读，包含 20 个正式翻阅画面。网页以当代复兴号纪实照片为封面，按讲话的历史进程、精神根源和九项要求展开，保留两个案例与综合结语。图文出处见[来源与使用依据](资料/来源与使用依据.md)。
+东北大学《习近平新时代中国特色社会主义思想概论》课堂汇报，研读2021年7月1日《在庆祝中国共产党成立100周年大会上的讲话》。
 
-## 本地使用
+- [22页 PowerPoint](百年回望何以开新局.pptx)、[12分钟讲稿](百年回望何以开新局讲稿.docx)、[预览 PDF](百年回望何以开新局.pdf)。
+- [数字研读书](https://2711944586.github.io/xg/) 位于 `docs/`，由 GitHub Pages 发布。课堂演示按讲稿中的画面编号使用目录跳转。
+- [PPT 图片来源](真实图片素材与来源/图片来源.csv)和 [网页素材出处](资料/来源与使用依据.md)随项目保留。PPT 的文献和图片引用也可在对应页备注中查看。纸纹取自用户提供的《毛概汇报.pptx》。
 
-- [PowerPoint 演示](百年回望何以开新局.pptx)和 [Word 讲稿](百年回望何以开新局讲稿.docx)位于项目根目录，可直接双击。
-- 课堂投影时，从根目录运行 `python -m http.server 8000 --directory docs`，打开 `http://localhost:8000/`。点击封面或书页边缘翻页，也可用拖拽、方向键、目录和全屏。
-- 字体、影像和脚本均使用本地资源。桌面使用双页展开和 WebGL。窄屏按单列排版，可触屏横划。系统减少动效或 WebGL 不可用时直接换页。
+## 重新生成
 
-## 网页与上线
+在安装了 PowerPoint 和 PowerShell 7 的 Windows 上运行。运行前关闭正在编辑的成品。
 
-GitHub Pages 从 `main` 的 `docs/` 发布到[在线阅读地址](https://2711944586.github.io/xg/)。
+```powershell
+python -m pip install -r scripts/requirements.txt
+python scripts/build.py
+```
 
-- `docs/book-content.js` 保存正文、画面锚点、讲解权重与来源。`docs/book-pages.js` 将内容生成语义化 HTML，`docs/reader.css` 负责图版、字级和响应式布局。
-- `docs/book-model.js` 管理封板、纸芯、内衬和装订曲面。`docs/paper-gl.js` 计算活动纸页的卷曲、法线和投影。`docs/paper-texture.js` 在图片解码、字体就绪后从排版生成双面纹理。
-- `docs/reader.js` 统一管理键盘、拖拽、导航和邻页准备。旧讲稿中的 `#references` 锚点会打开总结画面。
+`scripts/slides.json` 管理幻灯片文字与时间，`scripts/speech.json` 管理口播，`scripts/ppt-sources.json` 管理出处。生成脚本覆盖同名成品。需要逐页 PNG 时，加上 `--preview-dir` 并指定项目外的输出目录。
 
-## 复查
-
-安装 Python 的 `playwright` 和 `Pillow`，并使用本机 Microsoft Edge。运行 `python scripts/check-web.py` 可复测本地 `/xg/` 子路径。加上 `--url https://2711944586.github.io/xg/` 可测实际线上入口。用 `--screenshots` 指定临时输出目录，保存逐页图、联系表和翻页截图。
+本地读书可运行 `python -m http.server 8000 --directory docs`。安装 Playwright 和 Pillow 后，可用 `python scripts/check-web.py` 检查网页，在命令里加 `--url https://2711944586.github.io/xg/` 可检查线上页面。
