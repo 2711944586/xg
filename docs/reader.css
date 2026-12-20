@@ -1,23 +1,24 @@
 @font-face {
   font-family: Edition Serif;
-  src: url(assets/edition-serif.woff2?v=8) format("woff2");
+  src: url(assets/edition-serif.woff2?v=9) format("woff2");
   font-weight: 500 750;
   font-display: swap;
 }
 
 @font-face {
   font-family: Edition Sans;
-  src: url(assets/edition-sans.woff2?v=8) format("woff2");
+  src: url(assets/edition-sans.woff2?v=9) format("woff2");
   font-weight: 400 650;
   font-display: swap;
 }
 
 :root {
   color-scheme: dark;
-  --room: #142e31;
+  --room: #39161c;
   --room-surface:
-    radial-gradient(ellipse at 72% -6%, #a3a77b69, transparent 57%),
-    radial-gradient(ellipse at 28% 35%, #517b78, #30585a 46%, #183b40 81%, var(--room));
+    radial-gradient(ellipse at 66% -12%, #e6ab7441, transparent 55%),
+    radial-gradient(ellipse at 30% 29%, #8c403e, #702b32 48%, #4b1a23 82%, var(--room));
+  --cover-ink: #5b202a;
   --paper: #eee7d7;
   --ink: #292522;
   --muted: #655a50;
@@ -118,7 +119,7 @@ ul {
 .book-shadow {
   inset: 13% calc(var(--shadow-right, 0%) - 1%) -2.8%
     calc(var(--shadow-left, 50%) - 1%);
-  background: #071b1a;
+  background: #250b12;
   opacity: 0.66;
   filter: blur(clamp(9px, 1.24vw, 21px));
   transform: translate(6px, 10px);
@@ -129,8 +130,8 @@ ul {
   bottom: -1.12cqw;
   width: 50.9%;
   background:
-    linear-gradient(119deg, #5277753d, transparent 45%, #071c2045),
-    url(assets/cloth-grain.webp?v=8) center/520px;
+    linear-gradient(119deg, #a9574840, transparent 45%, #2b0a1345),
+    url(assets/cloth-grain.webp?v=9) center/520px var(--cover-ink);
   box-shadow:
     0 3px #392023,
     0 5px 8px #1a1213a8;
@@ -517,6 +518,9 @@ ul {
 }
 .argument-plate .plate img {
   aspect-ratio: 656 / 850;
+}
+.argument-plate .portrait-crop img {
+  object-fit: cover;
 }
 
 .entry {
@@ -913,16 +917,14 @@ ul {
   color: #60493f;
 }
 .jacket {
-  background: url(assets/cloth-grain.webp?v=8) center/540px #15343b;
+  background: url(assets/cloth-grain.webp?v=9) center/540px var(--cover-ink);
   color: #ebcda1;
   cursor: pointer;
   padding: 4.4cqw 5.4cqw;
 }
 .cover {
-  --cover-ink: #15343b;
   padding: 0;
   gap: 0;
-  background: url(assets/cloth-grain.webp?v=8) center/540px var(--cover-ink);
   color: #f0e7cc;
 }
 .cover-plate {
@@ -978,7 +980,6 @@ ul {
   padding: 6cqw 5.55cqw 7.3cqw;
   border: solid #94715a70;
   border-width: 0 1px 1px 0;
-  background: url(assets/cloth-grain.webp?v=8) center/540px #15343b;
 }
 .back-title {
   font: 650 clamp(24px, 2.64cqw, 43px) / 1.35 var(--serif);
@@ -1419,7 +1420,7 @@ ul {
     justify-content: center;
     grid-template-columns: 65px 178px 65px;
     padding: 4px 0 max(4px, env(safe-area-inset-bottom));
-    background: #142e31;
+    background: var(--room);
     color: #f3dfc7;
   }
   #toc {

@@ -1,7 +1,7 @@
 "use strict";
 
 window.PaperTexture = (() => {
-  const [paper, cloth] = ["paper-grain.webp", "cloth-grain.webp?v=8"].map(path => {
+  const [paper, cloth] = ["paper-grain.webp", "cloth-grain.webp?v=9"].map(path => {
     const texture = new Image();
     texture.src = `assets/${path}`;
     return texture;

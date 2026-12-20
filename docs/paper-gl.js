@@ -252,7 +252,7 @@ window.createPaperRenderer = function createPaperRenderer(paper, shadow) {
       "  vec3 n = normalize(vNormal) * (front ? 1.0 : -1.0);",
       "  float key = max(0.0, dot(n, normalize(vec3(-.42, -.48, .76))));",
       "  float light = mix(1.0, .66 + key * .37, uMotion);",
-      "  vec3 cloth = vec3(.12,.245,.264) * (.8 + key * .23);",
+      "  vec3 cloth = vec3(.357,.125,.165) * (.8 + key * .23);",
       "  gl_FragColor = vec4(mix(color * light, cloth, uEdge), 1.0);",
       "}",
     ].join("\n");

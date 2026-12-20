@@ -23,14 +23,14 @@ window.BookLeaves = (() => {
   }
 
   function captionFor(key, className) {
-    const [caption, source, , author] = photos[key];
+    const [caption, source, , author, licenseId = "by-sa"] = photos[key];
     const label = element("figcaption", className, caption);
     label.dataset.source = source;
     if (author) {
       const origin = element("a", "", author);
       origin.href = sources[source][2];
-      const license = element("a", "", "CC BY-SA 4.0");
-      license.href = "https://creativecommons.org/licenses/by-sa/4.0/";
+      const license = element("a", "", licenseId === "by" ? "CC BY 4.0" : "CC BY-SA 4.0");
+      license.href = `https://creativecommons.org/licenses/${licenseId}/4.0/`;
       for (const link of [origin, license]) {
         link.target = "_blank";
         link.rel = "noopener noreferrer";

@@ -123,9 +123,9 @@ window.BookModel = (() => {
       const margin = width * .013;
       const boardDepth = Math.max(4, width * .012);
       const ox = -margin, oy = -margin, farY = height + margin * 1.19;
-      const cloth = [.12, .245, .264, .85];
-      const bevel = [.19, .32, .33, .88];
-      const darkCloth = [.082, .16, .174, .9];
+      const cloth = [.357, .125, .165, .85];
+      const bevel = [.46, .205, .206, .88];
+      const darkCloth = [.22, .066, .098, .9];
       const insetCloth = [.52, .43, .31, .38];
 
       for (const side of [-1, 1]) {
@@ -167,7 +167,7 @@ window.BookModel = (() => {
         const x = u => width + (u * 2 - 1) * bindingRadius;
         const z = u => spineDepth + boardDepth * Math.sin(u * Math.PI) * .68;
         const tone = .68 + .34 * Math.sin((a + .11) * Math.PI);
-        const fabric = [.17 * tone, .295 * tone, .31 * tone, .9];
+        const fabric = [.38 * tone, .147 * tone, .184 * tone, .9];
         const tail = farY - margin * .65;
         quad([x(a), oy, z(a)], [x(b), oy, z(b)], [x(b), tail, z(b)], [x(a), tail, z(a)], fabric);
         for (const end of [oy, tail]) {

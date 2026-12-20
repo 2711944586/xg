@@ -185,7 +185,7 @@ with sync_playwright() as pw:
         page = browser.new_page(viewport={'width':width,'height':height}, reduced_motion='reduce', has_touch=width<500)
         listen(page)
         page.goto(url, wait_until='networkidle')
-        assert page.locator('html').get_attribute('data-edition') == 'development-20'
+        assert page.locator('html').get_attribute('data-edition') == 'crimson-20'
         assert page.locator('#folio').inner_text() == '01 / 20'
         cover = page.locator('.cover-plate')
         assert cover.locator('img').evaluate("img => img.decode().then(() => img.src.endsWith('/fuxing.webp'))")
@@ -194,10 +194,15 @@ with sync_playwright() as pw:
         ids = page.evaluate('EDITION.pages.map(page => page.id)')
         assert len(ids) == 20 and len(set(ids)) == 20 and 'references' not in ids
         layout = []
+        images = set()
         for i,id in enumerate(ids):
             page.goto(url+'#'+id)
             current(page,id)
             assert page.locator('#folio').inner_text()==f'{i+1:02} / 20'
+            page_images = page.locator('#spread img').evaluate_all('items => items.map(img => img.src)')
+            assert len(page_images) == len(set(page_images))
+            assert not images.intersection(page_images), (id, images.intersection(page_images))
+            images.update(page_images)
             result = page.evaluate("""async () => {
                 await document.fonts.ready;
                 await Promise.all([...document.querySelectorAll('#spread img')].map(img => img.decode()));
