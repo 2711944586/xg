@@ -52,10 +52,6 @@
       "新华社：庆祝大会天安门广场全景（2021-07-01）",
       "https://www.xinhuanet.com/photo/2021-07/01/c_1127615905.htm"
     ],
-    "speechPhoto": [
-      "新华社：庆祝大会现场，李学仁摄（2021-07-01）",
-      "https://www.xinhuanet.com/photo/2021-07/01/c_1127614524_5.htm"
-    ],
     "podium": [
       "新华社：庆祝大会现场发表讲话（2021-07-01）",
       "https://www.xinhuanet.com/photo/2021-07/01/c_1127614524.htm"
@@ -96,14 +92,6 @@
       "杜克大学甘博摄影档案，1919年6月3日北京学生讲演",
       "https://repository.duke.edu/dc/gamble/gamble_260A_1489"
     ],
-    "fuxing": [
-      "Wikimedia Commons 摄影档案",
-      "https://commons.wikimedia.org/wiki/File:CR400AF-2014_with_prunus_blossoms_near_Shijingshannan_(20250320111231).jpg"
-    ],
-    "futian": [
-      "Wikimedia Commons 摄影档案",
-      "https://commons.wikimedia.org/wiki/File:Civic_Centre_and_Futian_CBD,_Shenzhen_-_20251227,_views_from_Lianhuashan_Park.jpg"
-    ],
     "nanjing": [
       "解放军进入南京总统府。1949年4月，邹健东摄。公有领域。",
       "https://commons.wikimedia.org/wiki/File:People%27s_Liberation_Army_occupied_the_presidential_palace_1949.jpg"
@@ -111,10 +99,6 @@
     "faw": [
       "长春一汽首批解放牌汽车出厂。1956年，袁苓摄。公有领域。",
       "https://commons.wikimedia.org/wiki/File:Chinese_people%27s_pride.jpg"
-    ],
-    "daxing": [
-      "北京大兴国际机场航站楼。2024年5月20日，H2v5o68z 摄。CC0。",
-      "https://commons.wikimedia.org/wiki/File:Interior_of_Beijing_Daxing_International_Airport_6.jpg"
     ],
     "newYouth": [
       "《新青年》第二卷第一号封面。北京大学图书馆藏，Charlie fong 上传。公有领域。",
@@ -128,26 +112,6 @@
       "1990年上海外滩。Dupont66，CC BY 4.0。",
       "https://commons.wikimedia.org/wiki/File:Shanghai,_China,_1990.jpg"
     ],
-    "yangshan": [
-      "上海洋山港。Gmbsfd，2017年9月23日。",
-      "https://commons.wikimedia.org/wiki/File:Yangshan_Port_20170923-1.jpg"
-    ],
-    "partyMuseum": [
-      "中国共产党历史展览馆外景。2021年11月23日，N509FZ 摄。CC BY-SA 4.0。",
-      "https://commons.wikimedia.org/wiki/File:Museum_of_the_Communist_Party_of_China_%2820211123140738%29.jpg"
-    ],
-    "solar": [
-      "青海龙羊峡光伏园区 Landsat 影像。USGS/NASA Landsat，2017年。",
-      "https://commons.wikimedia.org/wiki/File:Longyangxia_solar_2017.jpg"
-    ],
-    "bridge": [
-      "港珠澳大桥。LN9267，2025年6月22日。",
-      "https://commons.wikimedia.org/wiki/File:Hong_Kong-Zhuhai-Macau_Bridge_22-06-2025(1).jpg"
-    ],
-    "lujiazui": [
-      "从外滩望陆家嘴。2024年6月21日，Yumeto 摄。CC BY-SA 4.0。",
-      "https://commons.wikimedia.org/wiki/File:20240621_Lujiazui_seen_from_the_Bund.jpg"
-    ],
     "centenaryCrowd": [
       "新华社庆祝大会现场摄影专题",
       "https://www.xinhuanet.com/photo/2021-07/01/c_1127615905_3.htm"
@@ -155,6 +119,10 @@
     "povertyAll": [
       "新华社《向深度贫困“堡垒”发起最后总攻》（2020-06-02）",
       "https://www.xinhuanet.com/politics/2020-06/02/c_1126064642.htm"
+    ],
+    "liPortrait": [
+      "《国立北京大学廿周年纪念册》李大钊像，档案扫描件，公有领域",
+      "https://commons.wikimedia.org/wiki/File:李大釗.jpg"
     ]
   },
   "photos": {
@@ -248,18 +216,6 @@
       "source": "contract",
       "url": ""
     },
-    "culture": {
-      "file": "culture.jpg",
-      "label": "2023年6月1日，习近平在中国国家版本馆考察，鞠鹏摄",
-      "source": "culture",
-      "url": ""
-    },
-    "river": {
-      "file": "river.jpg",
-      "label": "1973—1976年青藏高原综合科考，测量雅鲁藏布江加查瀑布，宋恺如摄",
-      "source": "gallery",
-      "url": ""
-    },
     "geneva": {
       "file": "geneva.jpg",
       "label": "2017年1月18日，日内瓦万国宫高级别会议演讲，饶爱民摄",
@@ -271,12 +227,6 @@
       "label": "《习近平新时代中国特色社会主义思想概论》出版社书目封面",
       "source": "textbook",
       "url": "https://hepshow-image-formal.oss-cn-beijing.aliyuncs.com/bookCover/2026-12-1w/6b11a03be4b0de2f06081b32.jpg"
-    },
-    "ladder-person": {
-      "file": "ladder-person.jpg",
-      "label": "2020年5月13日，阿土列尔村村民沿悬崖钢梯下山，王曦摄",
-      "source": "poverty",
-      "url": "https://www.xinhuanet.com/politics/2020-05/13/1125980517_15893658564471n.jpg"
     },
     "home": {
       "file": "home.jpg",
@@ -302,33 +252,9 @@
       "source": "campus",
       "url": "https://www.neu.edu.cn/__local/E/0C/EE/2CBAEB1681160F14815AC9AF7BD_E6ECE776_222BCB.jpg"
     },
-    "shenzhen-futian": {
-      "file": "shenzhen-futian.jpg",
-      "label": "2025年12月，从莲花山公园望深圳市民中心与福田中心区，Pathfinbird摄",
-      "source": "futian",
-      "url": ""
-    },
-    "fuxing": {
-      "file": "fuxing.jpg",
-      "label": "2025年3月，北京石景山南附近的复兴号列车，N509FZ摄",
-      "source": "fuxing",
-      "url": ""
-    },
-    "archive-interior": {
-      "file": "archive-interior.jpg",
-      "label": "上海中共一大会址室内陈设，中共一大纪念馆供图，取自新华社双幅档案图版",
-      "source": "venue",
-      "url": ""
-    },
     "redboat-exterior": {
       "file": "redboat-exterior.jpg",
       "label": "嘉兴南湖红船实景，取自新华社双幅档案图版",
-      "source": "venue",
-      "url": ""
-    },
-    "oil-lamp": {
-      "file": "oil-lamp.jpg",
-      "label": "井冈山八角楼清油灯展品，取自新华社双幅档案图版",
       "source": "venue",
       "url": ""
     },
@@ -348,12 +274,6 @@
       "file": "faw-1956.jpg",
       "label": "1956年，长春一汽首批汽车出厂。袁苓摄",
       "source": "faw",
-      "url": ""
-    },
-    "daxing-terminal": {
-      "file": "daxing-terminal.jpg",
-      "label": "2024年，北京大兴国际机场航站楼",
-      "source": "daxing",
       "url": ""
     },
     "new-youth": {
@@ -380,46 +300,10 @@
       "source": "contract",
       "url": ""
     },
-    "yangshan": {
-      "file": "yangshan.jpg",
-      "label": "2017年，上海洋山港，Gmbsfd摄",
-      "source": "yangshan",
-      "url": ""
-    },
-    "party-museum": {
-      "file": "party-museum.jpg",
-      "label": "2021年，中国共产党历史展览馆",
-      "source": "partyMuseum",
-      "url": ""
-    },
     "workers": {
       "file": "workers.jpg",
       "label": "20世纪60年代初，大庆油田工人破冰取水。新华社发",
       "source": "gallery",
-      "url": ""
-    },
-    "research": {
-      "file": "research.jpg",
-      "label": "2019年，极地科考破冰船在南极圈内浮冰区航行。刘诗平摄",
-      "source": "gallery",
-      "url": ""
-    },
-    "longyangxia": {
-      "file": "longyangxia.jpg",
-      "label": "2017年，青海龙羊峡光伏园区卫星影像。USGS/NASA Landsat",
-      "source": "solar",
-      "url": ""
-    },
-    "bay-bridge": {
-      "file": "bay-bridge.jpg",
-      "label": "2025年，港珠澳大桥，LN9267摄",
-      "source": "bridge",
-      "url": ""
-    },
-    "lujiazui-night": {
-      "file": "lujiazui-night.jpg",
-      "label": "2024年，从外滩望陆家嘴，Yumeto摄",
-      "source": "lujiazui",
       "url": ""
     },
     "centenary-crowd": {
@@ -427,12 +311,6 @@
       "label": "2021年7月1日，天安门广场庆祝大会，殷刚摄",
       "source": "centenaryCrowd",
       "url": "https://www.xinhuanet.com/photo/2021-07/01/1127615905_16251499836501n.jpg"
-    },
-    "heritage": {
-      "file": "heritage.jpg",
-      "label": "2023年7月26日，三星堆博物馆文物保护与修复馆，谢环驰摄",
-      "source": "culture",
-      "url": "https://www.xinhuanet.com/politics/2023-08/31/1129837816_16934665801801n.jpg"
     },
     "poverty-water": {
       "file": "poverty-water.jpg",
@@ -446,23 +324,17 @@
       "source": "povertyAll",
       "url": "https://www.xinhuanet.com/politics/2020-06/02/1126064642_15910840828341n.jpg"
     },
-    "poverty-workshop": {
-      "file": "poverty-workshop.jpg",
-      "label": "2020年，云南泸水市维拉坝珠海社区扶贫车间。新华社发",
-      "source": "povertyAll",
-      "url": "https://www.xinhuanet.com/politics/2020-06/02/1126064642_15910838965851n.jpg"
-    },
     "ladder-overview": {
       "file": "ladder-overview.jpg",
       "label": "2020年5月13日，四川昭觉阿土列尔村悬崖钢梯航拍，新华社记者王曦摄",
       "source": "poverty",
       "url": "https://www.xinhuanet.com/politics/2020-05/13/1125980517_15893658301351n.jpg"
     },
-    "geneva-cooperation": {
-      "file": "geneva-cooperation.jpg",
-      "label": "2017年1月18日，中国向联合国日内瓦办事处赠送礼品仪式，新华社记者饶爱民摄",
-      "source": "geneva",
-      "url": "https://www.xinhuanet.com/politics/2017-01/19/1120340049_14847754901891n.jpg"
+    "li-dazhao": {
+      "file": "li-dazhao.jpg",
+      "label": "李大钊像，《国立北京大学廿周年纪念册》",
+      "source": "liPortrait",
+      "url": ""
     }
   }
 }

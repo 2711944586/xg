@@ -154,22 +154,22 @@ def classroom(browser):
     page.goto(url + '#closing', wait_until='networkidle')
     page.keyboard.press('d')
     current(page, 'cover')
-    for seconds, destination in [(3.57,'centenary'),(1.48,'argument'),(15,'achievements'),
-                                 (20,'spirit'),(15,'requirements'),(25,'textbook'),
-                                 (10,'closing'),(13.5,'back')]:
+    for seconds, destination in [(5.06, 'argument'), (15, 'achievements'),
+                                 (19, 'spirit'), (15, 'requirements'),
+                                 (24, 'closing'), (20, 'back')]:
         page.clock.fast_forward(round(seconds * 1000))
         current(page, destination)
-    page.clock.fast_forward(1800)
+    page.clock.fast_forward(7100)
     assert page.locator('#reader').get_attribute('data-demonstration') is None
     page.keyboard.press('d')
     current(page, 'cover')
-    page.clock.fast_forward(3600)
-    current(page, 'centenary')
+    page.clock.fast_forward(5100)
+    current(page, 'argument')
     page.keyboard.press('Escape')
     page.clock.fast_forward(120000)
-    current(page, 'centenary')
-    page.keyboard.press('ArrowRight')
     current(page, 'argument')
+    page.keyboard.press('ArrowRight')
+    current(page, 'mission')
     page.close()
     print('105-second classroom sequence, cancellation and free navigation passed.', flush=True)
 

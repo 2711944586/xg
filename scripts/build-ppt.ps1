@@ -20,8 +20,8 @@ function Convert-Color([string]$Hex) {
 }
 
 $C = @{
-    Deep = '861826'; Red = 'BF2634'
-    Gold = 'B68B4E'; LightGold = 'FFE3A8'; Pale = 'F6E5D6'; Paper = 'FFF8ED'; Cream = 'F9EFE3'
+    Deep = '821C28'; Red = 'A62A3B'; Wine = '4D111A'
+    Gold = 'C5A56D'; LightGold = 'F6DDA7'; Paper = 'F8F2E8'; Cream = 'F1E7D6'
     Ink = '282322'; Muted = '66514A'; Rule = 'E1C9A8'; White = 'FFFCF6'
 }
 $BodyFont = 'DengXian'
@@ -139,37 +139,14 @@ function Add-Folio($Slide, [int]$Page, [switch]$Dark) {
     Add-Text $Slide ('{0:00}' -f $Page) 894 512 38 20 14 $fg -Serif -Align 3 -Middle -Role '页码'
 }
 
-function Add-Header($Slide, $Data, [switch]$Dark) {
-    $paper = if ($Dark) { 'mao-red.jpg' } else { 'mao-paper.jpg' }
-    $Slide.FollowMasterBackground = 0
-    $Slide.Background.Fill.UserPicture((Join-Path "$Root/assets" $paper))
-    if ($Dark) { return }
-    Add-Box $Slide 28 22 44 3 $C.Red '' '题头标线'
-    $titleSize = if ($Data.title.Length -gt 19) { 34 } else { 37 }
-    Add-Text $Slide $Data.title 26 32 907 48 $titleSize $C.Deep -Serif -Bold -Middle -SingleLine -Role 'Title'
-    Add-Text $Slide $Data.lead 29 83 901 24 16.5 $C.Muted -Middle -SingleLine -Role 'Subtitle'
-}
-
-function Add-Band($Slide, [string]$Text, $Y = 470, $Size = 16.5) {
-    Add-Rule $Slide 27 $Y 933 $Y $C.Rule .85
-    Add-Box $Slide 27 $Y 44 2 $C.Red '' '结论标线'
-    Add-Text $Slide $Text 28 ($Y+7) 905 25 $Size $C.Deep -Bold -Middle -SingleLine -Role '研读结论'
-}
-
-function Add-Panel($Slide, [string]$Title, [string]$Body, $X, $Y, $W, $H,
-        $BodySize = 18, $HeadSize = 20, [switch]$FullBar) {
-    if ($FullBar) {
-        Add-Box $Slide $X $Y $W $H $C.White $C.Rule '内容底框' 5
-    }
-    Add-Text $Slide $Title ($X+11) ($Y+3) ($W-22) 30 $HeadSize $C.Deep -Bold -Serif -Middle -SingleLine -Role 'Panel heading'
-    Add-Text $Slide $Body ($X+11) ($Y+38) ($W-22) ($H-39) $BodySize $C.Ink
-}
-
-
 function Add-Notes($Slide, $Data, [int]$Index) {
     $from = if ($Index -eq 0) { '00:00' } else { $Slides[$Index-1].end }
     $spoken = $Speech.ppt[$Index]
-    $labels = @("时间 $from—$($Data.end)", $spoken)
+    $labels = @("时间 $from—$($Data.end)", $Data.motion, $spoken)
+    if ($Data.index) {
+        $labels += @('', '教材对读索引')
+        foreach ($row in $Data.index) { $labels += ($row -join '　｜　') }
+    }
     $labels += @('', '', '文献与数据来源')
     foreach ($key in $Data.src) {
         $entry = $Evidence.documents.$key
@@ -185,8 +162,10 @@ function Add-Notes($Slide, $Data, [int]$Index) {
             if ($photo.url) { $labels += "图像原址　$($photo.url)" }
         }
     }
-    $labels += @('', '背景纹理取自用户提供的《毛概汇报.pptx》，作色彩适配。东北大学《习近平新时代中国特色社会主义思想概论》课程汇报。')
-    if ($Index -eq 21) { $labels += @('', '数字研读书　https://2711944586.github.io/xg/') }
+    $labels += @('', '纸纹取自《毛概汇报.pptx》，深红书布取自数字研读书，作色彩适配。东北大学《习近平新时代中国特色社会主义思想概论》课程汇报。')
+    if ($Index -eq 21) {
+        $labels += @('', '数字研读书　https://2711944586.github.io/xg/', '教室离线　运行 python -m http.server 8000 --directory docs，再打开 http://127.0.0.1:8000/#cover')
+    }
     $notesBody = $null
     foreach ($shape in $Slide.NotesPage.Shapes) {
         if ($shape.Type -eq 14 -and $shape.PlaceholderFormat.Type -eq 2) { $notesBody = $shape; break }
@@ -195,360 +174,510 @@ function Add-Notes($Slide, $Data, [int]$Index) {
     $notesBody.TextFrame.TextRange.Text = $labels -join "`r"
 }
 
-function Add-NativeTable($Slide, $Headers, $Rows, [double[]]$Widths, $X, $Y, [double[]]$Heights) {
-    $W = ($Widths | Measure-Object -Sum).Sum
-    $H = ($Heights | Measure-Object -Sum).Sum
-    $shape = $Slide.Shapes.AddTable(($Rows.Count + 1), $Headers.Count, $X, $Y, $W, $H)
-    $shape.Name = '教材原生对照表'
-    $table = $shape.Table
-    $table.FirstRow = 0
-    $table.HorizBanding = 0
-    for ($col = 1; $col -le $Headers.Count; $col++) { $table.Columns.Item($col).Width = $Widths[$col-1] }
-    for ($row = 1; $row -le $Rows.Count+1; $row++) {
-        for ($col = 1; $col -le $Headers.Count; $col++) {
-            $cell = $table.Cell($row, $col)
-            $txt = if ($row -eq 1) { $Headers[$col-1] } else { $Rows[$row-2][$col-1] }
-            $fill = if ($row -eq 1) { $C.Deep } elseif ($row % 2 -eq 0) { $C.Cream } else { $C.White }
-            Set-Fill $cell.Shape $fill
-            for ($edge = 1; $edge -le 4; $edge++) {
-                $line = $cell.Borders.Item($edge)
-                $line.ForeColor.RGB = Convert-Color $C.Rule
-                $line.Weight = 0.75
-            }
-            $tf = $cell.Shape.TextFrame2
-            $tf.MarginLeft = 8
-            $tf.MarginRight = 8
-            $tf.MarginTop = 4
-            $tf.MarginBottom = 4
-            $tf.VerticalAnchor = 3
-            $tr = $tf.TextRange
-            $tr.Text = $txt.Replace([char]10, [char]11)
-            $tr.Font.Name = $BodyFont
-            $tr.Font.NameFarEast = $BodyFont
-            $tr.Font.Size = [single]$(if ($row -eq 1) { 17 } else { 15 })
-            $tr.Font.Bold = $(if ($row -eq 1 -or $col -eq 1) { -1 } else { 0 })
-            $tr.Font.Fill.ForeColor.RGB = Convert-Color $(if ($row -eq 1) { $C.White } else { $C.Ink })
-            $tr.ParagraphFormat.SpaceAfter = 0
-            $tr.ParagraphFormat.SpaceWithin = 1
-        }
-        $table.Rows.Item($row).Height = $Heights[$row-1]
+function Start-Cue($Slide) { return $Slide.Shapes.Count + 1 }
+
+function Add-Cue($Slide, [int]$From, [ValidateSet('auto','click')][string]$Trigger = 'auto',
+        [ValidateSet('fade','wipe')][string]$Effect = 'fade', [single]$Duration = .38, [single]$Delay = 0) {
+    if ($From -gt $Slide.Shapes.Count) { throw "Animation segment has no shapes" }
+    $sequence = $Slide.TimeLine.MainSequence
+    $effectId = if ($Effect -eq 'wipe') { 22 } else { 10 }
+    $firstTrigger = if ($Trigger -eq 'click') { 1 } else { 3 }
+    for ($i = $From; $i -le $Slide.Shapes.Count; $i++) {
+        $mode = if ($i -eq $From) { $firstTrigger } else { 2 }
+        $animation = $sequence.AddEffect($Slide.Shapes.Item($i), $effectId, 0, $mode)
+        if ($Effect -eq 'wipe') { $animation.EffectParameters.Direction = 4 }
+        $animation.Timing.Duration = $Duration
+        if ($i -eq $From) { $animation.Timing.TriggerDelayTime = $Delay }
     }
 }
 
+function Add-Transition($Slide, $Data) {
+    $transition = $Slide.SlideShowTransition
+    # ppEffectMorphByObject and ppEffectFadeSmoothly.
+    $transition.EntryEffect = if ($Data.transition -eq 'Morph') { 3954 } else { 3849 }
+    $transition.Duration = .45
+    $transition.AdvanceOnClick = -1
+    $transition.AdvanceOnTime = 0
+}
+
+function Add-Heading($s, $d, [string]$Edition = '', [switch]$Dark, [switch]$Paper) {
+    $s.FollowMasterBackground = 0
+    if ($Dark -or $Paper) {
+        $file = if ($Dark) { 'book-cloth.jpg' } else { 'mao-paper.jpg' }
+        $s.Background.Fill.UserPicture((Join-Path "$Root/assets" $file))
+    } else { Set-Fill $s.Background $C.Paper }
+    $fg = if ($Dark) { $C.LightGold } else { $C.Deep }
+    $secondary = if ($Dark) { $C.White } else { $C.Muted }
+    if ($Edition) { Add-Text $s $Edition 42 21 874 22 13.5 $fg -Bold -Middle -SingleLine -Role '章题' }
+    $size = if ($d.title.Length -gt 20) { 34 } else { 37 }
+    Add-Text $s $d.title 40 46 884 49 $size $fg -Serif -Bold -Middle -SingleLine -Role 'Title'
+    Add-Text $s $d.lead 42 99 879 28 18 $secondary -Middle -SingleLine -Role 'Subtitle'
+}
+
+function Add-Track($s, [int]$Active, [switch]$Overview) {
+    $labels = @('社会条件','政治前提与制度基础','体制保证与物质条件','制度、物质与精神力量')
+    $railY = 478
+    Add-Rule $s 53 $railY 902 $railY $C.Rule 1
+    for ($i=0;$i -lt 4;$i++) {
+        $x = 42+223*$i
+        $fill = if ($Overview -or $i -eq $Active) { $C.Deep } else { $C.Muted }
+        if ($i -eq $Active) {
+            Add-Box $s ($x+10) ($railY-4) 9 9 $C.Red '' '!!百年坐标焦点' 9
+        }
+        Add-Text $s $labels[$i] ($x+10) ($railY+9) 211 26 15 $fill -Bold -Middle -SingleLine
+    }
+}
+
+function Add-StudyTrack($s, [int]$Active, [switch]$Dark) {
+    $names=@('领导与建设','人民立场','理论创新','发展道路','发展与安全','团结与合作')
+    $fg=if ($Dark) { $C.White } else { $C.Muted }
+    $key=if ($Dark) { $C.LightGold } else { $C.Deep }
+    Add-Rule $s 42 500 916 500 $(if ($Dark) { $C.Gold } else { $C.Rule }) .7
+    for ($i=0;$i -lt 6;$i++) {
+        $x=42+145*$i
+        if ($i -eq $Active) {
+            Add-Box $s $x 497 38 4 $(if ($Dark) { $C.LightGold } else { $C.Red }) '' '!!研读焦点'
+        }
+        Add-Text $s $names[$i] $x 504 137 24 13.5 $(if ($i -eq $Active) { $key } else { $fg }) -Middle -SingleLine
+    }
+}
+
+function Add-Block($s, [string]$Title, [string]$Body, $X, $Y, $W, $H,
+        [switch]$Dark, $TitleSize=23, $BodySize=20) {
+    $fg=if ($Dark) { $C.LightGold } else { $C.Deep }
+    $copy=if ($Dark) { $C.White } else { $C.Ink }
+    Add-Text $s $Title $X $Y $W 34 $TitleSize $fg -Serif -Bold -Middle -SingleLine -Role 'Panel heading'
+    Add-Text $s $Body $X ($Y+40) $W ($H-40) $BodySize $copy
+}
+
 function Draw-Slide($s, $d, [int]$page) {
-    if ($page -in @(1, 22)) { Add-Header $s $d -Dark }
-    else { Add-Header $s $d }
     switch ($page) {
         1 {
-
-            Add-Rule $s 36 42 139 42 $C.LightGold 1.4
-            Add-Text $s $d.title 34 58 894 95 73 $C.LightGold -Serif -Bold -Middle -SingleLine -Role 'Title'
-            Add-Text $s $d.lead 40 154 870 39 24 $C.White -Serif -Middle -SingleLine -Role 'Subtitle'
-            Add-Photo $s 'plaza' 0 199 960 299 '' .50 1 -Bleed
-            Add-Rule $s 0 199 960 199 $C.LightGold .8
-            Add-Text $s '2021年7月1日 · 北京天安门广场' 40 503 880 25 13.5 $C.White -Middle -SingleLine -Role '图注'
+            $s.FollowMasterBackground=0
+            $s.Background.Fill.UserPicture((Join-Path "$Root/assets" 'book-cloth.jpg'))
+            $n=Start-Cue $s
+            Add-Photo $s 'plaza' 0 181 960 359 '' .5 .5 -Fit -Bleed
+            Add-Cue $s $n -Duration .38
+            $n=Start-Cue $s
+            Add-Box $s 0 0 960 296 $C.Deep '' '绛红叠色'
+            $coverFill = $s.Shapes.Item($s.Shapes.Count).Fill
+            $coverFill.ForeColor.RGB = Convert-Color $C.Deep
+            $coverFill.BackColor.RGB = Convert-Color $C.Deep
+            $coverFill.TwoColorGradient(1, 1)
+            $coverFill.GradientStops.Item(1).Color.RGB = Convert-Color $C.Deep
+            $coverFill.GradientStops.Item(2).Color.RGB = Convert-Color $C.Deep
+            $coverFill.GradientStops.Item(2).Transparency = 1
+            [void]$coverFill.GradientStops.Insert((Convert-Color $C.Deep), .72, .02)
+            Add-Rule $s 43 48 917 48 $C.Gold 1
+            Add-Text $s '2021.07.01' 763 18 154 26 16 $C.LightGold -Serif -Align 3 -Middle
+            Add-Text $s '百年回望，何以开新局' 42 63 876 90 65 $C.LightGold -Serif -Bold -Middle -SingleLine -Role 'Title'
+            Add-Cue $s $n -Duration .45
+            $n=Start-Cue $s
+            Add-Text $s '《在庆祝中国共产党成立100周年大会上的讲话》研读' 46 154 862 35 23 $C.White -Serif -Middle -SingleLine -Role 'Subtitle'
+            Add-Text $s '东北大学《习近平新时代中国特色社会主义思想概论》课程汇报' 47 192 865 25 14.5 $C.LightGold -Middle
+            Add-Cue $s $n -Duration .34
         }
         2 {
-
-            Add-Photo $s 'square' 27 119 420 333 '2021年7月1日，庆祝大会现场讲话' .48 .38
-            Add-Rule $s 473 142 473 425 $C.Gold 1.4 $true
-            for ($j=0; $j -lt 2; $j++) {
-                $r=$d.rows[$j]; $y=119+164*$j
-                Add-Box $s 468 ($y+19) 10 10 $C.Paper $C.Red '奋斗目标节点' 9
-                Add-Text $s $r[0] 495 ($y+9) 432 26 16 $C.Red -Bold -Middle
-                Add-Text $s $r[1] 493 ($y+43) 438 36 25 $C.Deep -Serif -Bold -Middle -SingleLine -Role 'Panel heading'
-                Add-Text $s $r[2] 496 ($y+86) 435 73 19.5 $C.Ink
-            }
-            Add-Band $s $d.close
+            Add-Heading $s $d '百年坐标' -Paper
+            Add-Photo $s 'square' 381 153 198 176 '' .53 .38 -Bleed
+            $n=Start-Cue $s
+            Add-Rule $s 53 365 908 365 $C.Gold 1.35 $true
+            Add-Cue $s $n -Effect wipe -Duration .42
+            $n=Start-Cue $s
+            Add-Block $s '全面建成小康社会' '绝对贫困问题得到历史性解决，人民生活和公共服务有了进一步发展的基础。' 44 180 308 165 -TitleSize 24
+            Add-Cue $s $n
+            $n=Start-Cue $s
+            Add-Box $s 471 356 18 18 $C.Red $C.LightGold '!!讲话转折' 9
+            Add-Text $s '2021.07.01' 336 390 288 55 34 $C.Deep -Serif -Bold -Align 2 -Middle
+            Add-Cue $s $n -Duration .35
+            $n=Start-Cue $s
+            Add-Block $s '全面建成社会主义现代化强国' '第二个百年奋斗目标开启。讲话以九项要求回答，新的发展条件怎样转化为继续前进的力量。' 611 181 305 165 -TitleSize 20 -BodySize 19
+            Add-Cue $s $n
         }
         3 {
-            Add-Photo $s 'centenary-crowd' 28 121 309 334 '百年庆祝大会现场，新华社殷刚摄' .53 .60
-            Add-Rule $s 362 142 362 441 $C.Gold 1.5 $true
-            for ($j=0; $j -lt 4; $j++) {
-                $r=$d.rows[$j]; $y=121+83*$j
-                Add-Box $s 357 ($y+10) 10 10 $C.Deep '' '论证节点' 9
-                Add-Text $s $r[1] 386 $y 541 30 21 $C.Deep -Serif -Bold -Middle -Role 'Panel heading'
-                Add-Text $s $r[2] 388 ($y+32) 539 48 18.5 $C.Ink
+            Add-Heading $s $d '文本结构'
+            Add-Box $s 462 148 13 13 $C.Red '' '!!讲话转折' 9
+            for ($j=0;$j -lt 3;$j++) {
+                $n=Start-Cue $s
+                $r=$d.rows[$j]
+                $x=42+299*$j
+                $fill=@($C.Cream,$C.Deep,$C.Cream)[$j]
+                $dark=$j -eq 1
+                $fg=if ($dark) { $C.LightGold } else { $C.Deep }
+                Add-Box $s $x 171 273 302 $fill '' '篇章底色'
+                Add-Text $s $r[0] ($x+16) 185 240 29 16 $fg -Bold -Middle
+                Add-Block $s $r[1] $r[2] ($x+16) 224 244 95 -Dark:$dark
+                Add-Rule $s ($x+16) 329 ($x+247) 329 $C.Gold .75
+                Add-Block $s $r[3] $r[4] ($x+16) 345 242 121 -Dark:$dark -BodySize 19
+                if ($j -lt 2) { Add-Rule $s ($x+275) 326 ($x+295) 326 $C.Gold 1.4 $true }
+                Add-Cue $s $n -Duration .34
             }
-            Add-Band $s $d.close
         }
         4 {
-            Add-Photo $s 'may-fourth' 28 122 233 160 '1919年，北京学生讲演' .45 .58
-            Add-Photo $s 'new-youth' 272 122 113 160 '《新青年》' .50 .55 -Fit
-            Add-Photo $s 'archive-left' 28 294 172 161 '上海一大会址今景' .44 .44
-            Add-Photo $s 'redboat-exterior' 211 294 174 161 '嘉兴南湖红船今景' .48 .76
-            for ($j=0; $j -lt 3; $j++) {
-                $r=$d.rows[$j]
-                Add-Panel $s $r[0] $r[1] 403 (120+112*$j) 529 107 19 21
-            }
-            Add-Band $s $d.close
+            Add-Heading $s $d '档案与主题' -Paper
+            $n=Start-Cue $s
+            Add-Photo $s 'may-fourth' 41 148 272 184 '1919年，北京学生讲演' .49 .54 -Bleed
+            Add-Photo $s 'new-youth' 326 148 115 184 '《新青年》' .5 .5 -Fit -Bleed
+            Add-Block $s '救亡与思想探索' '民族危机提出独立与解放的问题。马克思主义传播提供新的思想资源。' 42 348 398 104
+            Add-Cue $s $n
+            $n=Start-Cue $s
+            Add-Photo $s 'archive-left' 481 148 253 184 '上海中共一大会址今景' .41 .45 -Bleed
+            Add-Photo $s 'redboat-exterior' 746 148 172 184 '嘉兴南湖红船今景' .53 .68 -Bleed
+            Add-Block $s '思想进入有组织的实践' '马克思列宁主义同中国工人运动相结合，1921年中国共产党成立。' 481 348 436 104
+            Add-Cue $s $n
+            $n=Start-Cue $s
+            Add-Text $s '为中国人民谋幸福，为中华民族谋复兴' 42 466 876 42 27 $C.Deep -Serif -Bold -Middle
+            Add-Cue $s $n -Duration .35
         }
         5 {
-            $keys=@('nanjing-1949','faw-1956','bund-1990','daxing-terminal')
-            $caps=@('1949年，南京总统府','1956年，一汽首批汽车出厂','1990年，上海外滩','2024年，北京大兴机场')
-            $titles=@('新民主主义革命',('社会主义革命'+[char]13+'和建设'),('改革开放和社会主义'+[char]13+'现代化建设'),('新时代'+[char]13+'中国特色社会主义'))
+            Add-Heading $s $d '百年长卷' -Paper
+            $keys=@('nanjing-1949','faw-1956','bund-1990','poverty-community')
+            $caps=@('1949年，南京总统府','1956年，首批解放牌汽车出厂','1990年，上海外滩','2020年，云南泸水安置社区')
+            Add-Box $s 42 135 877 2 $C.Gold '' '长卷边线'
             for ($j=0; $j -lt 4; $j++) {
-                $r=$d.rows[$j]; $x=27+229*$j
-                Add-Box $s $x 118 219 341 $C.White $C.Rule '阶段底框' 5
-                Add-Photo $s $keys[$j] ($x+6) 125 207 121 $caps[$j] .5 .49
-                Add-Text $s $titles[$j] ($x+12) 249 196 52 19 $C.Deep -Serif -Bold -Middle -Role 'Panel heading'
-                for ($k=0;$k -lt 3;$k++) {
-                    $labels=@('任务','成果','承接'); $y=305+49*$k
-                    Add-Rule $s ($x+11) $y ($x+208) $y $C.Rule .65
-                    Add-Text $s $labels[$k] ($x+12) ($y+3) 36 42 14 $C.Deep -Bold -Middle
-                    Add-Text $s $r[$k+1] ($x+50) ($y+3) 158 43 16 $C.Ink -Middle
-                }
+                $n=Start-Cue $s
+                $x=42+220*$j; $r=$d.rows[$j]
+                Add-Photo $s $keys[$j] $x 148 218 150 $caps[$j] .50 .5 -Bleed
+                Add-Text $s $r[0] ($x+1) 307 212 54 19.5 $C.Deep -Serif -Bold
+                Add-Text $s $r[1] ($x+1) 372 209 43 16.5 $C.Muted
+                Add-Text $s $r[2] ($x+1) 422 208 49 17 $C.Ink -Bold
+                Add-Cue $s $n -Duration .34
             }
-            Add-Band $s $d.close
+            Add-Track $s 0 -Overview
         }
         6 {
-            Add-Rule $s 160 130 160 445 $C.Deep 1.7 $true
-            for ($j = 0; $j -lt 3; $j++) {
-                $r = $d.rows[$j]; $y = 120 + $j*111
-                Add-Box $s 27 ($y+39) 113 37 $C.Deep $C.Gold '年份色块' 5
-                Add-Text $s $r[0] 29 ($y+41) 109 32 15.5 $C.White -Bold -Align 2 -Middle
-                Add-Box $s 154 ($y+52) 12 12 $C.Paper $C.Deep '时间轴节点' 9
-                Add-Panel $s $r[1] $r[2] 181 $y 431 106 17.5 19
+            Add-Heading $s $d '百年长卷' -Paper
+            Add-Track $s 0
+            $n=Start-Cue $s
+            Add-Photo $s 'found2' 42 149 505 289 '1949年10月1日，开国大典现场' .46 .52 -Bleed
+            Add-Text $s '1921　党的成立　　　1949　中华人民共和国成立' 42 442 507 27 16.5 $C.Deep -Bold -Middle
+            Add-Cue $s $n -Duration .4
+            $n=Start-Cue $s
+            for($j=0;$j -lt 3;$j++) {
+                $r=$d.rows[$j];$y=151+105*$j
+                Add-Rule $s 573 $y 915 $y $C.Rule .8
+                Add-Block $s $r[0] $r[1] 574 ($y+6) 341 97 -BodySize 19
             }
-            Add-Photo $s 'archive-interior' 632 120 301 153 '上海中共一大会址室内陈设' 0.45 0.47
-            Add-Photo $s 'found2' 632 283 301 163 '1949年10月1日，开国大典现场'
-            Add-Band $s $d.close
+            Add-Cue $s $n
         }
         7 {
-
-            $keys=@('constitution','anshan','dam','power')
-            $caps=@('1954年，首部宪法通过','1953年，鞍钢建设','刘家峡水电站施工','1961年，上海电机厂')
-            for ($j=0;$j -lt 4;$j++) { Add-Photo $s $keys[$j] (27+$j*229) 119 219 174 $caps[$j] .50 .49 }
-            for ($j=0;$j -lt 3;$j++) {
-                $r=$d.rows[$j]; $x=27+306*$j
-                if ($j -gt 0) { Add-Rule $s ($x-7) 310 ($x-7) 448 $C.Rule .9 }
-                Add-Panel $s $r[0] $r[1] $x 309 294 143 19.5 23
-            }
-            Add-Band $s $d.close
+            Add-Heading $s $d '百年长卷' -Paper
+            Add-Track $s 1
+            $n=Start-Cue $s
+            Add-Photo $s 'constitution' 42 148 468 195 '1954年，一届全国人大一次会议通过宪法' .52 .46 -Bleed
+            Add-Block $s $d.rows[0][0] $d.rows[0][1] 532 149 385 115 -BodySize 18
+            Add-Cue $s $n
+            $n=Start-Cue $s
+            Add-Photo $s 'anshan' 42 351 148 113 '鞍钢建设' .56 .46 -Bleed
+            Add-Photo $s 'dam' 202 351 148 113 '刘家峡水电站建设' .50 .52 -Bleed
+            Add-Photo $s 'power' 362 351 148 113 '上海电机厂' .52 .46 -Bleed
+            Add-Block $s $d.rows[1][0] $d.rows[1][1] 532 265 385 108 -BodySize 18
+            Add-Block $s $d.rows[2][0] $d.rows[2][1] 532 373 385 99 -BodySize 18
+            Add-Cue $s $n
         }
         8 {
-            Add-Photo $s 'reform' 27 121 233 160 '1978年，十一届三中全会' .46 .44
-            Add-Photo $s 'contract' 272 121 190 160 '小岗村“大包干”契约' .50 .59 -Fit
-            Add-Photo $s 'land-title' 27 293 233 162 '2015年，小岗村土地确权' .55 .50
-            Add-Photo $s 'yangshan' 272 293 190 162 '2017年，上海洋山港' .54 .64
-            for ($j=0; $j -lt 3; $j++) {
-                $r=$d.rows[$j]
-                Add-Panel $s $r[0] $r[1] 478 (120+112*$j) 455 112 18 21
+            Add-Heading $s $d '百年长卷' -Paper
+            Add-Track $s 2
+            $n=Start-Cue $s
+            Add-Photo $s 'reform' 42 150 423 161 '1978年，十一届三中全会会场' .48 .44 -Bleed
+            Add-Cue $s $n
+            $n=Start-Cue $s
+            Add-Photo $s 'contract' 493 150 171 161 '小岗村“大包干”契约' .5 .5 -Fit -Bleed
+            Add-Photo $s 'land-title' 680 150 238 161 '2015年，小岗村土地确权' .51 .49 -Bleed
+            Add-Cue $s $n
+            $n=Start-Cue $s
+            for ($j=0;$j -lt 3;$j++) {
+                $r=$d.rows[$j];$x=42+295*$j
+                if ($j -gt 0) { Add-Rule $s ($x-28) 344 ($x-5) 344 $C.Gold 1.1 $true }
+                Add-Block $s $r[0] $r[1] $x 326 265 141 -TitleSize 21 -BodySize 19
             }
-            Add-Band $s $d.close
+            Add-Cue $s $n -Duration .45
         }
         9 {
-
-            Add-Box $s 27 117 906 117 $C.White $C.Rule '脱贫成效数据框' 5
-            for ($j = 0; $j -lt 3; $j++) {
-                $x = 28 + 301*$j
-                if ($j -gt 0) { Add-Rule $s $x 136 $x 214 $C.Rule }
-                Add-Text $s $d.rows[$j][0] ($x+8) 126 285 58 45 $C.Deep -Bold -Serif -Align 2 -Middle -SingleLine -Role '原生数据'
-                Add-Text $s $d.rows[$j][1] ($x+8) 187 285 33 20 $C.Ink -Align 2 -Middle -SingleLine
+            Add-Heading $s $d '百年长卷' -Paper
+            Add-Track $s 3
+            $n=Start-Cue $s
+            for($j=0;$j -lt 3;$j++) {
+                $r=$d.theory[$j];$y=153+94*$j
+                Add-Rule $s 42 $y 433 $y $C.Rule .8
+                Add-Block $s $r[0] $r[1] 42 ($y+4) 391 92 -TitleSize 22 -BodySize 18
             }
-            Add-Photo $s 'poverty-water' 27 248 294 206 '甘肃东乡县和平村供水入户' .46 .51
-            Add-Photo $s 'poverty-community' 333 248 294 206 '云南泸水维拉坝珠海社区' .51 .55
-            Add-Photo $s 'poverty-workshop' 639 248 294 206 '云南泸水安置社区扶贫车间' .53 .49
-            Add-Band $s $d.close
+            Add-Cue $s $n
+            $n=Start-Cue $s
+            Add-Photo $s 'centenary-crowd' 470 151 210 140 '2021年，天安门广场庆祝现场' .94 .92 -Bleed
+            Add-Photo $s 'poverty-water' 692 151 225 140 '甘肃东乡县和平村供水入户' .53 .57 -Bleed
+            for ($j=0;$j -lt 3;$j++) {
+                $x=470+150*$j
+                Add-Text $s $d.rows[$j][0] $x 304 148 52 33 $C.Deep -Serif -Bold -Middle -SingleLine
+                Add-Text $s $d.rows[$j][1] $x 355 148 27 13.5 $C.Ink -Middle -SingleLine
+            }
+            Add-Text $s '截至2020年底，按当时现行贫困标准' 470 392 448 24 14 $C.Muted -Middle
+            Add-Cue $s $n
+            $n=Start-Cue $s
+            Add-Box $s 42 437 875 33 $C.Deep '' '新起点标带'
+            Add-Text $s '全面建成小康社会　→　迈上全面建设社会主义现代化国家新征程' 53 439 856 29 17 $C.White -Bold -Middle -SingleLine
+            Add-Cue $s $n
         }
         10 {
-
-            Add-Photo $s 'manifesto' 27 119 281 175 '《共产党宣言》早期中文全译本' .49 .55
-            Add-Photo $s 'oil-lamp' 27 305 104 149 '清油灯展品' .50 .62
-            Add-Photo $s 'lamp-interior' 139 305 169 149 '井冈山八角楼内景' .49 .50
+            Add-Heading $s $d '原典细读' -Dark
+            Add-Photo $s 'manifesto' 42 161 222 158 '' .49 .55 -Bleed
+            Add-Photo $s 'li-dazhao' 42 330 106 144 '' .5 .5 -Fit -Bleed
+            Add-Photo $s 'lamp-interior' 158 330 106 144 '' .51 .50 -Bleed
+            Add-Text $s '早期中译本、李大钊像与八角楼内景' 42 479 234 22 12 $C.LightGold -Middle -SingleLine
             for ($j=0;$j -lt 4;$j++) {
-                $r=$d.rows[$j]; $y=119+85*$j
-                if ($j -gt 0) { Add-Rule $s 330 $y 933 $y $C.Rule .8 }
-                Add-Text $s $r[1] 332 ($y+7) 198 22 14.5 $C.Red -Bold -Middle -SingleLine
-                Add-Text $s $r[0] 331 ($y+34) 204 32 19 $C.Deep -Serif -Bold -Middle -SingleLine -Role 'Panel heading'
-                Add-Text $s $r[2] 548 ($y+10) 379 72 17.5 $C.Ink -Middle
+                if ($j%2 -eq 0) { $n=Start-Cue $s }
+                $r=$d.rows[$j];$y=150+83*$j
+                Add-Rule $s 292 $y 915 $y $C.Gold .65
+                Add-Text $s $r[0] 294 ($y+9) 288 35 24 $C.LightGold -Serif -Bold -Middle -SingleLine
+                Add-Text $s $r[1] 295 ($y+49) 283 23 15.5 $C.White -Middle
+                Add-Text $s $r[2] 594 ($y+7) 319 69 18.5 $C.White -Middle
+                if ($j%2 -eq 1) { Add-Cue $s $n -Trigger $(if ($j -eq 1) { 'auto' } else { 'click' }) }
             }
-            Add-Band $s $d.close -Size 16
+            Add-Box $s 293 491 41 3 $C.LightGold '' '!!研读焦点'
         }
         11 {
-
-            Add-Text $s '讲话原文' 28 112 567 27 19 $C.Deep -Serif -Bold -Middle
-            Add-Text $s '主题对应（本组研读）' 630 112 303 27 19 $C.Deep -Serif -Bold -Middle
-            Add-Box $s 623 145 310 314 $C.Cream $C.Rule '研读关联背景' 5
-            for ($j = 0; $j -lt 9; $j++) {
-                $y = 144 + $j*35
-                if ($j%2 -eq 0) { Add-Box $s 27 $y 575 35 $C.White '' '原文行底色' }
-                Add-Text $s ('{0:00}' -f ($j+1)) 35 $y 40 35 17.5 $C.Red -Serif -Bold -Middle
-                Add-Text $s ('必须'+$d.rows[$j]) 80 $y 519 35 18.5 $C.Ink -Middle -SingleLine
-                Add-Rule $s 28 ($y+35) 602 ($y+35) $C.Rule .6
+            Add-Heading $s $d '原典细读'
+            $n=Start-Cue $s
+            Add-Text $s '讲话原文' 43 136 540 28 18 $C.Deep -Serif -Bold -Middle
+            for ($j=0;$j -lt 9;$j++) {
+                $y=170+34*$j
+                Add-Rule $s 42 ($y+32) 574 ($y+32) $C.Rule .55
+                Add-Text $s ('{0:00}' -f ($j+1)) 43 $y 36 31 16 $C.Red -Serif -Bold -Middle
+                Add-Text $s ('必须'+$d.rows[$j]) 86 $y 487 31 18.5 $C.Ink -Middle -SingleLine
             }
-            for ($j = 0; $j -lt $d.links.Count; $j++) {
-                $r = $d.links[$j]; $y=151+$j*59
-                if ($j -gt 0) { Add-Rule $s 638 $y 917 $y $C.Rule .7 }
-                Add-Text $s $r[0] 640 ($y+3) 62 53 17 $C.Red -Bold -Middle
-                Add-Text $s $r[1] 713 ($y+3) 207 53 18 $C.Ink -Bold -Middle -SingleLine
+            Add-Cue $s $n -Duration .4
+            Add-Box $s 618 149 42 3 $C.Red '' '!!研读焦点'
+            $n=Start-Cue $s
+            Add-Text $s '六个专题（本组研读归纳）' 619 157 299 30 18 $C.Deep -Serif -Bold -Middle
+            for ($j=0;$j -lt 6;$j++) {
+                $r=$d.links[$j];$y=196+44*$j
+                Add-Box $s 619 $y 44 30 $C.Cream '' '关联项'
+                Add-Text $s $r[0] 620 $y 44 30 14.5 $C.Red -Bold -Align 2 -Middle
+                Add-Rule $s 668 ($y+15) 693 ($y+15) $C.Gold 1.1 $true
+                Add-Text $s $r[1] 700 $y 219 30 19.5 $C.Deep -Bold -Middle
             }
-            Add-Band $s $d.close -Size 16
+            Add-Cue $s $n -Trigger click -Duration .42
         }
         12 {
-            for ($j = 0; $j -lt 2; $j++) {
-                $r=$d.rows[$j]
-                $x = 27 + $j*316
-                Add-Box $s $x 116 300 251 $C.White $C.Rule '论证底框' 5
-                Add-Text $s $r[0] ($x+13) 127 271 21 14.5 $C.Red -Bold -Middle
-                Add-Text $s $r[1] ($x+13) 152 273 35 24 $C.Deep -Serif -Bold -Middle -SingleLine -Role 'Panel heading'
-                Add-Text $s $r[2] ($x+13) 191 273 85 18 $C.Ink
-                $quote = if ($j -eq 0) { '“总揽全局、协调各方”' } else { '“勇于自我革命”' }
-                Add-Rule $s ($x+13) 276 ($x+287) 276 $C.Rule
-                Add-Text $s $quote ($x+13) 282 274 27 19 $C.Deep -Bold -Serif -Middle
-                Add-Text $s $r[3] ($x+13) 314 275 49 16 $C.Muted
+            Add-Heading $s $d '第1、9项　领导与建设'
+            Add-StudyTrack $s 0
+            $n=Start-Cue $s
+            Add-Text $s '充分发挥党总揽全局、协调各方的领导核心作用' 43 153 879 55 27 $C.Deep -Serif -Bold -Middle -SingleLine
+            Add-Cue $s $n
+            for($j=0;$j -lt 3;$j++) {
+                $n=Start-Cue $s
+                $r=$d.rows[$j];$x=42+298*$j
+                Add-Box $s $x 249 274 143 $C.Cream '' '关系底色'
+                Add-Block $s $r[0] $r[1] ($x+12) 256 250 128 -TitleSize 20 -BodySize 19
+                if ($j -lt 2) { Add-Rule $s ($x+279) 315 ($x+295) 315 $C.Red 1.4 $true }
+                Add-Cue $s $n -Duration .32
             }
-            Add-Rule $s 178 380 178 413 $C.Gold 1.5
-            Add-Rule $s 497 380 497 413 $C.Gold 1.5
-            Add-Rule $s 178 413 497 413 $C.Gold 1.5
-            Add-Box $s 242 396 193 44 $C.Deep $C.Gold '理论关联' 5
-            Add-Text $s '履行长期领导责任' 247 397 183 41 18 $C.White -Bold -Align 2 -Middle
-            Add-Photo $s 'party-museum' 666 121 267 328 '中国共产党历史展览馆' 0.51 0.56
-            Add-Band $s $d.close -Size 16
+            $n=Start-Cue $s
+            Add-Rule $s 774 396 774 448 $C.Gold 1.4
+            Add-Rule $s 774 448 171 448 $C.Gold 1.4
+            Add-Rule $s 171 448 171 395 $C.Gold 1.4 $true
+            Add-Text $s '增强持续履行领导责任的能力' 275 452 415 27 16.5 $C.Deep -Bold -Align 2 -Middle
+            Add-Cue $s $n
         }
         13 {
+            Add-Heading $s $d '第2项　人民立场' -Paper
+            Add-StudyTrack $s 1
             $keys=@('founding','workers','rural-school')
             $caps=@('1949年，开国大典群众','20世纪60年代初，大庆油田工人','2018年，小岗学校课堂')
-            for ($j=0; $j -lt 3; $j++) {
-                $x=27+306*$j; $r=$d.rows[$j]
-                Add-Photo $s $keys[$j] $x 120 294 175 $caps[$j] .50 .50
-                Add-Text $s $r[1] ($x+11) 301 262 23 14 $C.Muted -Middle
-                Add-Panel $s $r[0] $r[2] $x 329 294 124 18.5 21 -FullBar
+            for ($j=0;$j -lt 3;$j++) {
+                $n=Start-Cue $s
+                $r=$d.rows[$j];$x=42+297*$j
+                Add-Photo $s $keys[$j] $x 147 281 158 $caps[$j] .50 .5 -Bleed
+                Add-Text $s $r[0] $x 313 278 23 15.5 $C.Red -Bold -Middle
+                Add-Block $s $r[1] $r[2] $x 344 277 122 -TitleSize 22 -BodySize 18.5
+                if ($j -gt 0) { Add-Rule $s ($x-22) 359 ($x-4) 359 $C.Gold 1.1 $true }
+                Add-Cue $s $n -Duration .34
             }
-            Add-Band $s $d.close
         }
         14 {
-            Add-Box $s 126 116 389 40 $C.Deep '' '分支根节点'
-            Add-Text $s '马克思主义基本原理' 129 117 383 37 22 $C.White -Bold -Align 2 -Middle
-            Add-Rule $s 321 155 321 168
-            Add-Rule $s 169 168 470 168
-            Add-Rule $s 169 168 169 181 $C.Gold 1.1 $true
-            Add-Rule $s 470 168 470 181 $C.Gold 1.1 $true
-            Add-Panel $s $d.rows[0][0] $d.rows[0][1] 27 181 286 160 17.5 17 -FullBar
-            Add-Panel $s $d.rows[1][0] $d.rows[1][1] 327 181 286 160 17.5 17 -FullBar
-            Add-Panel $s $d.rows[2][0] $d.rows[2][1] 27 354 586 103 17.5 19
-            Add-Photo $s 'culture' 627 120 306 158 '2023年，在中国国家版本馆考察' .58 .49
-            Add-Photo $s 'heritage' 627 290 306 158 '2023年，三星堆文物修复馆' .51 .47
-            Add-Band $s $d.close
+            Add-Heading $s $d '第3项　理论创新' -Dark
+            Add-StudyTrack $s 2 -Dark
+            $n=Start-Cue $s
+            Add-Text $s '马克思主义基本原理' 42 145 573 50 29 $C.LightGold -Serif -Bold -Align 2 -Middle
+            Add-Rule $s 327 196 327 210 $C.Gold 1.1
+            Add-Rule $s 175 210 470 210 $C.Gold 1.1
+            for($j=0;$j -lt 2;$j++){
+                $x=42+297*$j;$r=$d.rows[$j]
+                Add-Rule $s ($x+134) 210 ($x+134) 228 $C.Gold 1.1 $true
+                Add-Block $s $r[0] $r[1] $x 230 276 112 -Dark -TitleSize 17.5 -BodySize 18
+            }
+            Add-Box $s 651 151 267 327 $C.Cream '' '2023年文献页'
+            Add-Text $s '2023年6月2日' 669 174 234 27 16 $C.Red -Bold -Middle
+            Add-Text $s "文化传承发展`n座谈会" 669 207 232 73 23 $C.Deep -Serif -Bold
+            Add-Rule $s 669 290 898 290 $C.Gold 1
+            Add-Text $s "彼此契合`n互相成就" 669 304 232 70 23 $C.Deep -Serif -Bold
+            Add-Text $s '民为邦本与人民至上相通，各有历史内涵。' 669 390 225 75 17.5 $C.Ink
+            Add-Cue $s $n -Duration .43
+            $n=Start-Cue $s
+            Add-Rule $s 177 347 177 360 $C.Gold 1.2
+            Add-Rule $s 474 347 474 360 $C.Gold 1.2
+            Add-Rule $s 177 360 474 360 $C.Gold 1.2
+            Add-Rule $s 325 360 325 377 $C.Gold 1.2 $true
+            Add-Text $s '理论创新' 191 380 270 38 25 $C.LightGold -Serif -Bold -Align 2 -Middle
+            Add-Rule $s 325 419 325 434 $C.Gold 1.2 $true
+            Add-Text $s '指导实践并接受检验' 168 439 315 34 20 $C.White -Bold -Align 2 -Middle
+            Add-Rule $s 486 456 610 456 $C.Gold 1.2
+            Add-Rule $s 610 456 610 196 $C.Gold 1.2
+            Add-Rule $s 610 196 505 196 $C.Gold 1.2 $true
+            Add-Text $s '实践提出新问题' 498 413 109 41 14 $C.LightGold -Middle
+            Add-Cue $s $n -Trigger click -Duration .43
         }
         15 {
-            Add-Rule $s 27 139 932 139 $C.Deep 1.5 $true
-            for ($j = 0; $j -lt 3; $j++) {
-                $r=$d.rows[$j]
-                $x=36+$j*301
-                Add-Box $s ($x-9) 135 9 9 $C.Paper $C.Deep '文献时间节点' 9
-                $body = $r[2]
-                Add-Panel $s ($r[0]+'　'+$r[1]) $body $x 124 280 145 17 16 -FullBar
+            Add-Heading $s $d '第4项　发展道路'
+            Add-StudyTrack $s 3
+            for($j=0;$j -lt 3;$j++){
+                $n=Start-Cue $s
+                $r=$d.rows[$j];$y=145+$j*93
+                Add-Text $s $r[1] 42 ($y+5) 206 32 15.5 $C.Red -Bold -Middle
+                Add-Text $s $r[0] 43 ($y+40) 209 37 23 $C.Deep -Serif -Bold -Middle -SingleLine
+                Add-Rule $s 268 ($y+9) 268 ($y+82) $C.Gold 1.05
+                Add-Text $s $r[2] 289 ($y+4) 625 79 21 $C.Ink -Middle
+                Add-Cue $s $n -Duration .33
             }
-            Add-Box $s 27 281 906 55 $C.Cream $C.Rule '现代化战略安排'
-            Add-Text $s '战略节点' 34 284 116 48 18 $C.Deep -Bold -Align 2 -Middle
-            Add-Rule $s 151 291 151 326 $C.Rule
-            Add-Text $s '2035年' 166 284 104 48 22 $C.Deep -Serif -Bold -Middle
-            Add-Text $s '基本实现社会主义现代化' 268 284 223 48 15.5 $C.Ink -Middle
-            Add-Rule $s 506 291 506 326 $C.Rule
-            Add-Text $s '本世纪中叶' 523 284 142 48 22 $C.Deep -Serif -Bold -Middle
-            Add-Text $s '建成社会主义现代化强国' 669 284 248 48 15.5 $C.Ink -Middle
-            Add-Photo $s 'shenzhen-futian' 27 347 446 103 '2025年，深圳福田中心区实景' 0.5 0.52
-            Add-Photo $s 'fuxing' 486 347 447 103 '2025年，复兴号途经北京石景山南' 0.50 0.55
-            Add-Band $s $d.close -Size 16
+            $n=Start-Cue $s
+            Add-Rule $s 43 452 913 452 $C.Gold 1.4 $true
+            Add-Text $s '2035年　基本实现社会主义现代化' 44 456 427 31 17 $C.Deep -Bold -Middle -SingleLine
+            Add-Text $s '本世纪中叶　建成社会主义现代化强国' 492 456 424 31 17 $C.Deep -Bold -Middle -SingleLine
+            Add-Cue $s $n -Effect wipe -Duration .45
         }
         16 {
-            for ($j = 0; $j -lt 3; $j++) {
-                $r=$d.rows[$j]
-                Add-Panel $s "$($r[0])　$($r[1])" $r[2] 27 (114+114*$j) 444 106 17.5 18
+            Add-Heading $s $d '第5、7项　发展与安全'
+            Add-StudyTrack $s 4
+            $n=Start-Cue $s
+            for($j=0;$j -lt 3;$j++){
+                $r=$d.rows[$j];$y=148+$j*109
+                Add-Text $s $r[0] 43 $y 373 23 15 $C.Red -Bold -Middle
+                Add-Block $s $r[1] $r[2] 43 ($y+23) 392 86 -TitleSize 20.5 -BodySize 18.5
             }
-            Add-Photo $s 'river' 489 121 140 155 '青藏高原综合科考' .50 .60
-            Add-Photo $s 'research' 641 121 140 155 '2019年，南极科考' .51 .55
-            Add-Photo $s 'longyangxia' 793 121 140 155 '龙羊峡光伏园区' .52 .58
-            Add-Box $s 489 292 444 152 $C.White $C.Rule '发展和安全关系' 5
-            Add-Text $s '发展' 507 316 109 47 32 $C.Deep -Bold -Align 2 -Middle
-            Add-Text $s '安全' 806 316 109 47 32 $C.Deep -Bold -Align 2 -Middle
-            Add-Rule $s 627 338 795 338 $C.Red 2 $true
-            Add-Rule $s 795 370 627 370 $C.Gold 2 $true
-            Add-Text $s '积累保障能力' 620 308 184 26 14.5 $C.Deep -Bold -Align 2 -Middle
-            Add-Text $s '提供稳定条件' 620 378 184 27 14.5 $C.Deep -Bold -Align 2 -Middle
-            Add-Band $s $d.close
+            Add-Cue $s $n
+            $n=Start-Cue $s
+            Add-Box $s 465 162 450 291 $C.Deep '' '双向关系底板'
+            Add-Text $s '发展' 488 252 111 63 36 $C.LightGold -Serif -Bold -Align 2 -Middle
+            Add-Text $s '安全' 776 252 115 63 36 $C.LightGold -Serif -Bold -Align 2 -Middle
+            Add-Rule $s 590 263 781 263 $C.Gold 2 $true
+            Add-Rule $s 781 319 590 319 $C.Gold 2 $true
+            Add-Text $s '积累保障能力' 591 229 190 28 16 $C.White -Align 2 -Middle
+            Add-Text $s '保持稳定条件' 591 329 190 28 16 $C.White -Align 2 -Middle
+            Add-Text $s '在发展决策中识别风险，把保障能力纳入部署。' 483 389 414 47 17.5 $C.White -Align 2 -Middle
+            Add-Cue $s $n -Duration .45
         }
         17 {
-
-            Add-Photo $s 'geneva' 27 119 150 239 '日内瓦万国宫演讲' .50 .50 -Fit
-            Add-Text $s '2017年1月18日' 29 370 145 23 14.5 $C.Red -Bold -Middle -SingleLine
-            Add-Text $s "共同构建`r人类命运共同体" 29 397 145 49 17 $C.Deep -Serif -Bold -Role '会议演讲题目'
-            Add-Photo $s 'geneva-cooperation' 188 119 216 163 '中国向联合国日内瓦办事处赠礼' .50 .46
-            Add-Photo $s 'bay-bridge' 188 294 216 160 '2025年，港珠澳大桥实景' .64 .55
-            for ($j=0; $j -lt 3; $j++) {
-                $r=$d.rows[$j]; $y=119+112*$j
-                if ($j -gt 0) { Add-Rule $s 427 ($y-2) 933 ($y-2) $C.Rule .7 }
-                Add-Text $s $r[0] 429 ($y+6) 119 26 14.5 $C.Red -Bold -Middle
-                Add-Text $s $r[1] 549 $y 382 33 22 $C.Deep -Serif -Bold -Middle -SingleLine -Role 'Panel heading'
-                Add-Text $s $r[2] 429 ($y+39) 498 70 18.5 $C.Ink
+            Add-Heading $s $d '第6、8项　团结与合作' -Paper
+            Add-StudyTrack $s 5
+            $n=Start-Cue $s
+            Add-Photo $s 'geneva' 42 149 234 326 '2017年，日内瓦万国宫演讲' .50 .50 -Bleed
+            Add-Text $s '推进民族复兴' 302 145 613 56 28 $C.Deep -Serif -Bold -Align 2 -Middle
+            Add-Rule $s 609 201 609 217 $C.Gold 1.3
+            Add-Rule $s 448 217 760 217 $C.Gold 1.3
+            for($j=0;$j -lt 2;$j++){
+                $r=$d.rows[$j];$x=302+310*$j
+                Add-Rule $s ($x+146) 217 ($x+146) 243 $C.Gold 1.2 $true
+                Add-Text $s $r[0] $x 249 290 22 14.5 $C.Red -Bold -Middle
+                Add-Block $s $r[1] $r[2] $x 272 290 118 -BodySize 18.5
             }
-            Add-Band $s $d.close
+            Add-Cue $s $n
+            $n=Start-Cue $s
+            Add-Rule $s 302 397 915 397 $C.Gold 1
+            Add-Text $s $d.rows[2][1] 302 404 613 28 20 $C.Deep -Serif -Bold -Middle
+            Add-Text $s $d.rows[2][2] 302 438 613 54 16.5 $C.Ink
+            Add-Cue $s $n
         }
         18 {
-            Add-Photo $s 'textbook-cover' 27 121 140 185 '' .50 .50 -Fit
-            Add-Text $s "2023年版统编教材`r高等教育出版社`r人民出版社" 27 323 140 69 14 $C.Deep -Align 2 -Role '图注'
-            Add-NativeTable $s @('讲话要求','2023年版统编教材','对读的问题') $d.rows @(91,420,235) 187 119 @(36,50,53,35,54,53,59)
-            Add-Band $s $d.close -Size 16
+            Add-Heading $s $d '教材对读' -Paper
+            Add-Photo $s 'textbook-cover' 42 156 191 266 '' .50 .50 -Fit -Bleed
+            Add-Text $s '2023年版统编教材' 42 438 191 28 16 $C.Deep -Bold -Align 2 -Middle
+            for ($j=0;$j -lt 3;$j++) {
+                $n=Start-Cue $s
+                $r=$d.rows[$j];$y=148+$j*109
+                Add-Rule $s 264 $y 914 $y $C.Rule 1
+                Add-Text $s $r[0] 266 ($y+10) 641 35 24 $C.Deep -Serif -Bold -Middle -SingleLine
+                Add-Text $s $r[1] 267 ($y+48) 641 24 17 $C.Red -Bold -Middle
+                Add-Text $s $r[2] 267 ($y+76) 641 28 19.5 $C.Ink -Middle -SingleLine
+                Add-Cue $s $n -Duration .32
+            }
         }
         19 {
-            $keys=@('ladder-overview','ladder-person','home','village-school')
-            $caps=@('阿土列尔村，钢梯航拍','村民沿钢梯下山','昭觉南坪社区安置点','昭觉安置点学校')
-            for ($j = 0; $j -lt 4; $j++) {
-                Add-Photo $s $keys[$j] (27+$j*229) 119 219 190 $caps[$j] .53 .47
+            Add-Heading $s $d '以人民为中心　昭觉实践' -Paper
+            $keys = @('ladder-overview', 'home', 'village-school')
+            $caps = @('阿土列尔村悬崖钢梯', '2020年，昭觉南坪社区', '2026年，昭觉安置点学校')
+            $focus = @(0.95, 0.97, 0.53)
+            for($j=0;$j -lt 3;$j++) {
+                $n=Start-Cue $s
+                $x=42+296*$j
+                Add-Photo $s $keys[$j] $x 155 281 202 $caps[$j] .94 $focus[$j] -Bleed
+                if ($j -gt 0) { Add-Rule $s ($x-25) 391 ($x-5) 391 $C.Gold 1.2 $true }
+                Add-Block $s $d.rows[$j][0] $d.rows[$j][1] $x 375 277 130 -TitleSize 22 -BodySize 18.5
+                Add-Cue $s $n
             }
-            for ($j = 0; $j -lt 3; $j++) {
-                $x=27+$j*306
-                Add-Panel $s $d.rows[$j][0] $d.rows[$j][1] $x 323 294 132 18.5 21 -FullBar
-            }
-            Add-Band $s $d.close
         }
         20 {
-
-            Add-Photo $s 'crossing' 27 119 329 183 '上海市盲童学校附近试点路口' .51 .54
-            Add-Photo $s 'crossing-detail' 27 314 329 140 '路口过街提示试点设备' .66 .61
-            Add-Rule $s 465 136 465 440 $C.Gold 1.25 $true
-            for ($j=0;$j -lt 4;$j++) {
-                $y=116+$j*86; $r=$d.rows[$j]
-                if ($j -eq 3) { $y -= 3 }
-                Add-Text $s $r[0] 368 ($y+5) 81 28 16.5 $C.Red -Bold -Align 3 -Middle -SingleLine
-                Add-Box $s 461 ($y+15) 8 8 $C.Pale $C.Red '征询和实施节点' 9
-                Add-Text $s $r[1] 484 $y 449 31 21 $C.Deep -Serif -Bold -Middle -SingleLine -Role 'Panel heading'
-                $bodySize = if ($j -eq 3) { 15.5 } else { 17.5 }
-                Add-Text $s $r[2] 486 ($y+32) 445 62 $bodySize $C.Ink
+            Add-Heading $s $d '全过程人民民主　虹桥实践' -Paper
+            Add-Photo $s 'crossing' 42 150 538 202 '上海市盲童学校附近试点路口' .51 .55 -Bleed
+            Add-Photo $s 'crossing-detail' 597 150 321 202 '路口过街提示试点设备' .61 .55 -Bleed
+            for($j=0;$j -lt 3;$j++) {
+                $n=Start-Cue $s
+                $r=$d.rows[$j];$x=42+296*$j
+                Add-Text $s $r[0] $x 365 269 23 15 $C.Red -Bold -Middle
+                Add-Block $s $r[1] $r[2] $x 392 268 116 -BodySize 17.5
+                if ($j -gt 0) { Add-Rule $s ($x-28) 406 ($x-5) 406 $C.Gold 1.2 $true }
+                Add-Cue $s $n -Duration .30
             }
-            Add-Band $s $d.close
         }
         21 {
-            Add-Photo $s 'campus' 27 121 392 175 '东北大学校园实景' .53 .53
-            Add-Photo $s 'youth' 27 307 392 147 '2021年，青少年代表在百年庆祝大会献词' .55 .26
-            for ($j=0;$j -lt 3;$j++) {
-                $r=$d.rows[$j]; $y=121+112*$j
-                Add-Text $s $r[0] 443 $y 487 23 14 $C.Muted -Middle
-                Add-Text $s $r[1] 443 ($y+23) 487 31 21 $C.Deep -Serif -Bold -Middle -Role 'Panel heading'
-                Add-Text $s $r[2] 443 ($y+55) 487 51 19 $C.Ink
+            Add-Heading $s $d '青年寄语' -Paper
+            for($j=0;$j -lt 2;$j++) {
+                $n=Start-Cue $s
+                $x=42+443*$j
+                $key=@('youth','campus')[$j];$cap=@('2021年，庆祝大会青少年代表献词','东北大学校园')[$j]
+                Add-Photo $s $key $x 152 426 226 $cap .54 .42 -Bleed
+                Add-Block $s $d.rows[$j][0] $d.rows[$j][1] $x 384 422 106 -TitleSize 22 -BodySize 19
+                Add-Cue $s $n
             }
-            Add-Band $s $d.close
+            Add-Box $s 43 513 37 3 $C.Red '' '!!开新局'
+            $n=Start-Cue $s
+            Add-Text $s $d.rows[2][1] 43 478 870 30 17.5 $C.Deep -Bold -Middle -SingleLine
+            Add-Cue $s $n
         }
         22 {
-
-            Add-Rule $s 31 33 125 33 $C.LightGold 1.3
-            Add-Text $s $d.title 28 42 906 66 46 $C.LightGold -Serif -Bold -Middle -SingleLine -Role 'Title'
-            Add-Text $s $d.lead 32 109 895 31 20 $C.White -Middle -SingleLine -Role 'Subtitle'
-            for($j=0;$j -lt 3;$j++) {
-                $r=$d.rows[$j]; $y=153+$j*100
-                Add-Rule $s 31 $y 531 $y $C.LightGold .8
-                Add-Text $s $r[0] 31 ($y+8) 497 33 23 $C.LightGold -Serif -Bold -Middle -SingleLine -Role 'Panel heading'
-                Add-Text $s $r[1] 33 ($y+45) 497 52 18.5 $C.White
+            Add-Heading $s $d '' -Dark
+            Add-Box $s 43 136 82 3 $C.LightGold '' '!!开新局'
+            $n=Start-Cue $s
+            for($j=0;$j -lt 2;$j++) {
+                $y=164+141*$j
+                Add-Rule $s 43 $y 302 $y $C.Gold .85
+                Add-Block $s $d.rows[$j][0] $d.rows[$j][1] 43 ($y+8) 253 109 -Dark -TitleSize 23 -BodySize 19
             }
-            Add-Photo $s 'lujiazui-night' 552 153 381 292 '2024年，从上海外滩望陆家嘴' .58 .33
-            Add-Rule $s 31 463 932 463 $C.LightGold .8
-            Add-Text $s '打开数字研读书' 31 473 180 36 20 $C.LightGold -Serif -Bold -Middle -SingleLine -Link 'https://2711944586.github.io/xg/' -Role '数字研读书链接'
-            Add-Text $s $d.close 225 474 705 34 16.5 $C.White -Middle -SingleLine
-            Add-Folio $s $page -Dark
+            Add-Cue $s $n -Duration .32
+            $n=Start-Cue $s
+            Add-Rule $s 304 213 323 213 $C.Gold 1.25
+            Add-Rule $s 304 353 323 353 $C.Gold 1.25
+            Add-Rule $s 323 213 323 353 $C.Gold 1.25
+            Add-Rule $s 323 244 347 244 $C.Gold 1.25 $true
+            Add-Block $s $d.rows[2][0] $d.rows[2][1] 361 169 252 122 -Dark -TitleSize 23 -BodySize 19
+            Add-Cue $s $n -Duration .35
+            $n=Start-Cue $s
+            Add-Rule $s 473 281 473 325 $C.Gold 1.2 $true
+            Add-Block $s $d.rows[3][0] $d.rows[3][1] 361 327 252 130 -Dark -TitleSize 23 -BodySize 19
+            Add-Cue $s $n -Duration .36
+            $n=Start-Cue $s
+            Add-Rule $s 613 407 650 407 $C.Gold 1.3 $true
+            Add-Box $s 660 165 248 293 $C.Deep $C.Gold '数字研读书封面' 5
+            Add-Box $s 669 173 230 277 '' $C.Gold '封面内框' 5
+            Add-Text $s '东北大学　经典研读' 681 196 205 28 15.5 $C.LightGold -Serif -Align 2 -Middle
+            Add-Text $s "百年回望，`n何以开新局" 682 246 204 109 31 $C.LightGold -Serif -Bold -Align 2 -Middle
+            Add-Rule $s 699 367 870 367 $C.Gold .75
+            Add-Text $s '打开数字研读书 →' 681 390 208 39 17 $C.White -Bold -Align 2 -Middle -Link 'https://2711944586.github.io/xg/#cover' -Role '数字研读书链接'
+            Add-Cue $s $n
         }
     }
-    if ($page -notin @(1,22)) { Add-Folio $s $page }
+    if ($page -ne 1 -and $page -notin (12..17)) {
+        Add-Folio $s $page -Dark:($page -in 10,22)
+    }
 }
 
 function Write-PhotoSources($Folder) {
@@ -581,6 +710,7 @@ try {
         $s.Name = 'P{0:00} {1}' -f ($i+1), $Slides[$i].title
         try {
             Draw-Slide $s $Slides[$i] ($i+1)
+            Add-Transition $s $Slides[$i]
             Add-Notes $s $Slides[$i] $i
         } catch {
             throw "Slide $($i+1): $($_.Exception.Message)`n$($_.ScriptStackTrace)"

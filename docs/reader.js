@@ -25,9 +25,9 @@
   const byHash = () => Math.max(0, pages.findIndex(page => `#${page.id}` === (location.hash === "#references" ? "#closing" : location.hash)));
   const idle = callback => (window.requestIdleCallback || (fn => setTimeout(fn, 32)))(callback);
   const demonstration = [
-    [0, "cover"], [3550, "centenary", "turn"], [5000, "argument"], [20000, "achievements"],
-    [40000, "spirit"], [55000, "requirements"], [80000, "textbook"], [90000, "closing"],
-    [103500, "back", "turn"], [105000],
+    [0, "cover"], [5000, "argument"], [20000, "achievements"],
+    [39000, "spirit"], [54000, "requirements"], [78000, "closing"],
+    [98000, "back"], [105000],
   ];
   const textures = new Map();
   const prepared = new Map();
@@ -347,14 +347,18 @@
     const started = performance.now();
     let cue = 0;
     function advance() {
-      const [, id, transition] = demonstration[cue++];
+      const [, id] = demonstration[cue++];
       if (!id) {
         stopDemonstration();
         return;
       }
       const target = pages.findIndex(entry => entry.id === id);
-      if (transition === "turn" && target === page + 1 && !loading && !turning) move(1, true);
-      else jump(target, "replace", true);
+      if (target !== page && !loading && !turning && begin(target)) {
+        requested = target;
+        settle(true);
+      } else {
+        jump(target, "replace", true);
+      }
       const [at, following] = demonstration[cue];
       if (following) prepare(pages.findIndex(entry => entry.id === following));
       demonstrationTimer = setTimeout(advance, Math.max(0, started + at - performance.now()));
