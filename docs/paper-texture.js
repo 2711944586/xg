@@ -6,11 +6,27 @@ window.PaperTexture = (() => {
     image.src = `assets/${name}-grain.webp`;
     return image;
   });
+  let loading;
+  let ready = false;
+
+  function prepare() {
+    if (!loading) loading = Promise.all([
+      ...grains.map(grain => grain.decode().catch(() => {})),
+      document.fonts.load('600 32px "Edition Serif"', "百年回望"),
+      document.fonts.load('750 60px "Edition Serif"', "何以开新局"),
+      document.fonts.load('400 20px "Edition Sans"', "经典研读"),
+      document.fonts.load('650 20px "Edition Sans"', "中国特色社会主义"),
+    ]).catch(() => {}).then(async () => {
+      await document.fonts.ready;
+      ready = true;
+    });
+    return loading;
+  }
 
   function rasterize(element) {
     const canvas = document.createElement("canvas");
     const bounds = element.getBoundingClientRect();
-    const scale = Math.min(1.75, Math.max(1.2, devicePixelRatio));
+    const scale = Math.min(1.85, Math.max(1.34, devicePixelRatio));
     canvas.width = Math.ceil(bounds.width * scale);
     canvas.height = Math.ceil(bounds.height * scale);
     const ctx = canvas.getContext("2d", { alpha: false });
@@ -71,6 +87,7 @@ window.PaperTexture = (() => {
       ctx.beginPath();
       ctx.rect(x, y, w, h);
       ctx.clip();
+      ctx.filter = style.filter;
       ctx.drawImage(node, x + (w - iw) * left, y + (h - ih) * top, iw, ih);
       ctx.restore();
     }
@@ -80,6 +97,10 @@ window.PaperTexture = (() => {
       const box = node.getBoundingClientRect();
       if (style.visibility === "hidden" || style.display === "none" || (box.width <= 1 && box.height <= 1)) return;
       const x = box.x - bounds.x, y = box.y - bounds.y, w = box.width, h = box.height;
+      if (node !== element && style.backgroundColor !== "rgba(0, 0, 0, 0)") {
+        ctx.fillStyle = style.backgroundColor;
+        ctx.fillRect(x, y, w, h);
+      }
       if (["Top", "Right", "Bottom", "Left"].some(side => parseFloat(style[`border${side}Width`]))) {
         for (const [side, dx, dy, horizontal] of [["Top", 0, 0, true], ["Right", w, 0, false], ["Bottom", 0, h, true], ["Left", 0, 0, false]]) {
           const weight = parseFloat(style[`border${side}Width`]);
@@ -99,5 +120,5 @@ window.PaperTexture = (() => {
     return canvas;
   }
 
-  return { rasterize };
+  return { prepare, rasterize, get ready() { return ready; } };
 })();

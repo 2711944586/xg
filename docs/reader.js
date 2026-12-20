@@ -2,7 +2,7 @@
 
 (() => {
   const { pages, title } = window.EDITION;
-  const { render, images } = window.BookLeaves;
+  const { render } = window.BookLeaves;
   const get = id => document.getElementById(id);
   const reader = get("reader");
   const stage = get("stage");
@@ -22,21 +22,29 @@
   const lastPage = pages.length - 1;
   const pad = value => String(value).padStart(2, "0");
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-  const byHash = () => Math.max(0, pages.findIndex(page => `#${page.id}` === location.hash));
+  const byHash = () => Math.max(0, pages.findIndex(page => `#${page.id}` === (location.hash === "#references" ? "#closing" : location.hash)));
   const idle = callback => (window.requestIdleCallback || (fn => setTimeout(fn, 32)))(callback);
   const textures = new Map();
-  const inventory = new Map();
+  const prepared = new Map();
   let page = byHash();
   let requested = page;
   let turning = null;
   let pointer = null;
   let revision = 0;
+  let navigation = 0;
+  let loading = null;
   let chromeTimer;
   let suppressClick = 0;
   let paper = null;
+  let model = null;
   let motionTooSlow = false;
 
   try { paper = window.createPaperRenderer(canvas, get("turn-shadow")); } catch { /* Keep the HTML reader available. */ }
+  const modelCanvas = get("book-model");
+  function startModel() {
+    try { model = window.BookModel.create(modelCanvas); } catch { model = null; }
+  }
+  startModel();
 
   function stack(position) {
     const open = clamp(position - 1, 0, lastPage - 2);
@@ -55,24 +63,44 @@
     book.style.setProperty("--shadow-left", `${(1 - openingAmount) * 50}%`);
     book.style.setProperty("--shadow-right", `${closingAmount * 50}%`);
     book.style.setProperty("--shift", `${(closingAmount - 1 + openingAmount) * 25}%`);
+    let hinge = 0;
+    if (turning?.hard) hinge = Math.min(page, turning.target) === 0 ? -1 : 1;
+    const visible = !compact.matches && model?.draw(spread.clientWidth / 2, spread.clientHeight, position, lastPage, hinge);
+    book.classList.toggle("modeled", Boolean(visible));
+    modelCanvas.hidden = !visible;
   }
 
-  function image(key) {
-    if (!inventory.has(key)) {
-      const loaded = new Image();
-      loaded.src = `assets/${key}.webp`;
-      inventory.set(key, loaded.decode().catch(() => {}));
-    }
-    return inventory.get(key);
+  function prepare(index) {
+    if (prepared.has(index)) return prepared.get(index);
+    const data = pages[index];
+    const leaves = [render(data, "left"), render(data, "right")];
+    const entry = { leaves, loaded: false, complete: true };
+    const figures = leaves.flatMap(leaf => [...leaf.querySelectorAll("img")]);
+    entry.ready = Promise.all(figures.map(async img => {
+      try { await img.decode(); }
+      catch {
+        entry.complete = false;
+        img.classList.add("unavailable");
+      }
+    })).then(() => { entry.loaded = true; });
+    prepared.set(index, entry);
+    return entry;
   }
 
   function snap(index) {
     if (textures.has(index)) return textures.get(index);
+    const entry = prepare(index);
+    if (!entry.loaded || !entry.complete || !window.PaperTexture.ready) return null;
+    if (entry.leaves.every(leaf => leaf.parentElement === spread)) {
+      const faces = entry.leaves.map(leaf => leaf.classList.contains("empty") ? null : window.PaperTexture.rasterize(leaf));
+      textures.set(index, faces);
+      return faces;
+    }
     const snapshot = document.createElement("div");
     snapshot.className = "spread snapshot";
     snapshot.inert = true;
     snapshot.setAttribute("aria-hidden", "true");
-    snapshot.append(render(pages[index], "left"), render(pages[index], "right"));
+    snapshot.append(...entry.leaves);
     book.append(snapshot);
     try {
       const faces = Array.from(snapshot.children, leaf => leaf.classList.contains("empty") ? null : window.PaperTexture.rasterize(leaf));
@@ -89,11 +117,14 @@
     for (const cached of textures.keys()) {
       if (Math.abs(cached - here) > 1) textures.delete(cached);
     }
+    for (const cached of prepared.keys()) {
+      if (Math.abs(cached - here) > 2) prepared.delete(cached);
+    }
     for (const index of [here, here + 1, here - 1]) {
       if (!pages[index]) continue;
-      const ready = Promise.all(Array.from(images(pages[index]), image));
+      const { ready } = prepare(index);
       if (compact.matches || reduced.matches || motionTooSlow || !paper?.ready) continue;
-      Promise.all([ready, document.fonts.ready]).then(() => idle(() => {
+      Promise.all([ready, window.PaperTexture.prepare()]).then(() => idle(() => {
         if (revision === generation && !turning && !textures.has(index)) {
           try { snap(index); } catch { /* Rasterization can be retried when turning. */ }
         }
@@ -107,7 +138,12 @@
     book.dataset.state = page === 0 ? "front" : page === lastPage ? "back" : "open";
     book.dataset.page = data.id;
     stack(page);
-    spread.replaceChildren(render(data, "left"), render(data, "right"));
+    const { leaves } = prepare(index);
+    for (const leaf of leaves) {
+      leaf.inert = false;
+      if (!leaf.classList.contains("empty")) leaf.removeAttribute("aria-hidden");
+    }
+    spread.replaceChildren(...leaves);
     spread.setAttribute("aria-label", `${title}，${data.name}`);
     folio.textContent = `${pad(page + 1)} / ${pad(pages.length)}`;
     previous.disabled = edgePrev.disabled = page === 0;
@@ -121,20 +157,24 @@
     if (compact.matches || reduced.matches || motionTooSlow || !paper?.ready) return false;
     const forward = target > page;
     const activeSide = forward ? 1 : 0;
-    const side = forward ? "right" : "left";
     const width = spread.clientWidth / 2;
     const height = spread.clientHeight;
     const hard = page === 0 || page === lastPage || target === 0 || target === lastPage;
     try {
-      const front = snap(page)[activeSide];
-      const back = snap(target)[1 - activeSide];
-      if (!front || !back || !paper.begin(front, back, { width, height, forward, hard, fromDepth: .05, toDepth: .05 })) return false;
+      const front = snap(page)?.[activeSide];
+      const back = snap(target)?.[1 - activeSide];
+      const from = window.BookModel.depths(page, lastPage, width);
+      const to = window.BookModel.depths(target, lastPage, width);
+      const start = forward ? from.right : from.left;
+      const end = forward ? to.left : to.right;
+      if (!front || !back || !paper.begin(front, back, { width, height, forward, hard,
+        fromDepth: start * from.unit * .14, toDepth: end * to.unit * .14 })) return false;
     } catch {
       paper.clear();
       return false;
     }
     const origin = spread.children[activeSide];
-    const underneath = render(pages[target], side);
+    const underneath = prepare(target).leaves[activeSide];
     underneath.setAttribute("aria-hidden", "true");
     underneath.inert = true;
     origin.replaceWith(underneath);
@@ -174,8 +214,10 @@
     const from = turn.progress;
     const destination = Number(commit);
     const distance = Math.abs(destination - from);
-    const standard = turn.hard ? 1580 : 1090;
+    const standard = turn.hard ? 1390 : 990;
     const duration = (Math.max(150, standard * Math.pow(distance, .72))) / (1 + Math.min(Math.abs(velocity), 2) * .17);
+    const direction = Math.sign(destination - from);
+    const carry = clamp(Math.abs(velocity) * duration / (500 + 360 * distance), 0, 1.65);
     let started;
     let previousFrame = performance.now();
     let slowFrames = 0;
@@ -190,9 +232,9 @@
         return;
       }
       const t = Math.min(1, (now - started) / duration);
-      const easing = t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
-      let position = from + (destination - from) * easing;
-      if (!turn.hard && commit && t > .83 && t < 1) position -= Math.sin((t - .83) / .17 * Math.PI) * .006 * distance;
+      const easing = t * t * (3 - 2 * t) + carry * t * (1 - t) ** 2;
+      let position = from + direction * distance * easing;
+      if (!turn.hard && commit && t > .85 && t < 1) position -= Math.sin((t - .85) / .15 * Math.PI) * .004 * distance;
       paint(clamp(position, 0, 1));
       if (t === 1) finish(commit);
       else turn.frame = requestAnimationFrame(advance);
@@ -201,10 +243,25 @@
   }
 
   function takeStep() {
-    if (turning || page === requested) return;
+    if (turning || loading || page === requested) return;
     const target = page + Math.sign(requested - page);
-    if (begin(target)) settle(true);
-    else display(requested);
+    const source = page;
+    const ticket = navigation;
+    const nextEntry = prepare(target);
+    const facesReady = !compact.matches && !reduced.matches && !motionTooSlow && paper?.ready;
+    const conditions = facesReady ? [prepare(source).ready, window.PaperTexture.prepare()] : [];
+    loading = Promise.all([nextEntry.ready, ...conditions]);
+    loading.then(() => {
+      if (ticket !== navigation) return;
+      loading = null;
+      if (page === requested || turning) return;
+      if (page !== source || Math.sign(requested - page) !== Math.sign(target - source)) return takeStep();
+      if (begin(target)) settle(true);
+      else {
+        display(target);
+        takeStep();
+      }
+    });
   }
 
   function move(amount) {
@@ -216,7 +273,20 @@
     pointer = null;
     finish(false, false);
     requested = index;
-    display(index, historyMode);
+    const ticket = ++navigation;
+    const entry = prepare(index);
+    if (entry.loaded) {
+      loading = null;
+      display(index, historyMode);
+    } else {
+      loading = entry.ready;
+      entry.ready.then(() => {
+        if (ticket !== navigation) return;
+        loading = null;
+        display(index, historyMode);
+        takeStep();
+      });
+    }
   }
 
   const tocLinks = [];
@@ -270,7 +340,7 @@
   }
 
   book.addEventListener("pointerdown", event => {
-    if (!event.isPrimary || event.button !== 0 || turning || toc.open || event.target.closest("a")) return;
+    if (!event.isPrimary || event.button !== 0 || turning || loading || toc.open || event.target.closest("a")) return;
     const edge = event.target.closest(".turn-edge");
     if (!edge && !(compact.matches && event.pointerType === "touch")) return;
     const bounds = spread.getBoundingClientRect();
@@ -299,8 +369,7 @@
     pointer.lastX = event.clientX;
     if (!turning) return;
     turning.grip = clamp((pointer.y - pointer.top + .55 * dy) / pointer.height, 0, 1);
-    const travel = clamp(-dx * pointer.direction / (1.77 * pointer.width), 0, .985);
-    turning.progress = Math.acos(1 - 2 * travel) / Math.PI;
+    turning.progress = paper.follow(Math.max(0, -dx * pointer.direction));
     if (!turning.frame) turning.frame = requestAnimationFrame(() => {
       turning.frame = 0;
       paint(turning.progress);
@@ -370,8 +439,21 @@
     const destination = requested;
     textures.clear();
     if (turning) jump(destination, destination === page ? "none" : "push");
-    else prepareNeighbors();
+    else {
+      stack(page);
+      prepareNeighbors();
+    }
   }
+
+  modelCanvas.addEventListener("webglcontextlost", event => {
+    event.preventDefault();
+    model = null;
+    stack(page);
+  });
+  modelCanvas.addEventListener("webglcontextrestored", () => {
+    startModel();
+    stack(page);
+  });
 
   canvas.addEventListener("webglcontextlost", event => {
     event.preventDefault();

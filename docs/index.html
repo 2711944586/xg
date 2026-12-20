@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-edition="bound-20">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7,19 +7,23 @@
   <meta name="description" content="以讲话原文为主线的交互式经典研读书。">
   <title>百年回望，何以开新局｜经典研读</title>
   <link rel="icon" type="image/png" sizes="64x64" href="assets/edition-icon.png">
-  <link rel="stylesheet" href="reader.css?v=6">
+  <link rel="stylesheet" href="reader.css?v=7">
   <link rel="preload" href="assets/edition-serif.woff2" as="font" type="font/woff2" crossorigin>
-  <script defer src="edition.js?v=6"></script>
-  <script defer src="leaves.js?v=6"></script>
-  <script defer src="paper-texture.js?v=6"></script>
-  <script defer src="paper-gl.js?v=6"></script>
-  <script defer src="reader.js?v=6"></script>
+  <link rel="preload" href="assets/edition-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/cover-archive.webp" as="image">
+  <script defer src="book-content.js?v=7"></script>
+  <script defer src="book-pages.js?v=7"></script>
+  <script defer src="paper-texture.js?v=7"></script>
+  <script defer src="book-model.js?v=7"></script>
+  <script defer src="paper-gl.js?v=7"></script>
+  <script defer src="reader.js?v=7"></script>
 </head>
 <body>
   <main class="reader" id="reader">
     <div class="stage" id="stage">
       <div class="book" id="book" data-state="front">
         <div class="book-shadow" aria-hidden="true"></div>
+        <canvas class="book-model" id="book-model" aria-hidden="true" hidden></canvas>
         <div class="board board-left" aria-hidden="true"></div>
         <div class="board board-right" aria-hidden="true"></div>
         <div class="binding" aria-hidden="true"></div>
@@ -36,7 +40,7 @@
       <button type="button" id="contents" aria-haspopup="dialog">目录</button>
       <div class="pager">
         <button type="button" class="arrow prev" id="previous" aria-label="上一页"></button>
-        <output id="folio" class="folio" aria-live="polite" aria-atomic="true">01 / 21</output>
+        <output id="folio" class="folio" aria-live="polite" aria-atomic="true">01 / 20</output>
         <button type="button" class="arrow next" id="next" aria-label="下一页"></button>
       </div>
       <button type="button" id="fullscreen" aria-pressed="false">全屏</button>

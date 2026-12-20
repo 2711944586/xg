@@ -1,252 +1,262 @@
 "use strict";
 
 window.createPaperRenderer = function createPaperRenderer(paper, shadow) {
-  const gl = paper.getContext("webgl", { alpha: true, antialias: true, depth: true, premultipliedAlpha: false });
+  const gl = paper.getContext("webgl", { alpha: true, antialias: true, depth: true });
   if (!gl) return null;
-  const driver = gl.getExtension("WEBGL_debug_renderer_info");
-  if (driver && /swiftshader|llvmpipe|software rasterizer/i.test(gl.getParameter(driver.UNMASKED_RENDERER_WEBGL))) return null;
+  const { fit, frame, program, projection, view } = window.BookModel;
   const shade = shadow.getContext("2d");
-  const columns = 56;
-  const rows = 22;
-  const pitch = columns + 1;
+  const driver = gl.getExtension("WEBGL_debug_renderer_info");
+  const lightweight = driver && /swiftshader|llvmpipe|software rasterizer/i.test(gl.getParameter(driver.UNMASKED_RENDERER_WEBGL));
+  const columns = lightweight ? 48 : 80;
+  const rows = lightweight ? 16 : 26;
+  const rowSize = columns + 1;
+  const count = rowSize * (rows + 1);
   const stride = 8;
-  const vertices = new Float32Array(pitch * (rows + 1) * stride);
+  const outline = [];
+  const cell = (row, column) => row * rowSize + column;
+  const index = (row, column) => cell(row, column) * stride;
+  for (let column = 0; column <= columns; column++) outline.push(cell(0, column));
+  for (let row = 1; row <= rows; row++) outline.push(cell(row, columns));
+  for (let column = columns - 1; column >= 0; column--) outline.push(cell(rows, column));
+  for (let row = rows - 1; row >= 0; row--) outline.push(cell(row, 0));
+  const points = new Float32Array((count + (outline.length - 1) * 6) * stride);
   const triangles = [];
-  for (let y = 0; y < rows; y++) {
-    for (let x = 0; x < columns; x++) {
-      const a = y * pitch + x;
-      const b = a + pitch;
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < columns; col++) {
+      const a = cell(row, col);
+      const b = cell(row + 1, col);
       triangles.push(a, a + 1, b, a + 1, b + 1, b);
     }
   }
 
-  function compile(type, source) {
-    const shader = gl.createShader(type);
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
-    return shader;
-  }
-
-  const program = gl.createProgram();
-  const vertex = compile(gl.VERTEX_SHADER, `
-    attribute vec3 aPoint;
-    attribute vec2 aUV;
-    attribute vec3 aNormal;
-    uniform vec2 uScreen;
-    uniform vec2 uInset;
-    uniform float uEye;
-    varying vec2 vUV;
-    varying vec3 vNormal;
-    void main() {
-      vec2 xy = (aPoint.xy + uInset) * 2.0 / uScreen - 1.0;
-      float depth = aPoint.z / uEye;
-      gl_Position = vec4(xy.x, -xy.y, -.8 * depth, 1.0 - depth);
-      vUV = aUV;
-      vNormal = aNormal;
-    }
-  `);
-  const fragment = compile(gl.FRAGMENT_SHADER, `
-    precision mediump float;
-    uniform sampler2D uFront;
-    uniform sampler2D uBack;
-    uniform bool uForward;
-    uniform float uMotion;
-    varying vec2 vUV;
-    varying vec3 vNormal;
-    void main() {
-      bool face = gl_FrontFacing != uForward;
-      float x = face == uForward ? vUV.x : 1.0 - vUV.x;
-      vec3 color = face ? texture2D(uFront, vec2(x, vUV.y)).rgb : texture2D(uBack, vec2(x, vUV.y)).rgb;
-      vec3 normal = normalize(vNormal) * (gl_FrontFacing ? -1.0 : 1.0);
-      float angle = max(0.0, dot(normal, normalize(vec3(-.44, -.32, .84))));
-      float direct = mix(1.0, .65 + angle * .40, uMotion);
-      float edge = smoothstep(.997, 1.0, vUV.x) * uMotion;
-      gl_FragColor = vec4(color * direct + vec3(.16,.11,.06) * edge, 1.0);
-    }
-  `);
-  gl.attachShader(program, vertex);
-  gl.attachShader(program, fragment);
-  gl.linkProgram(program);
-  gl.deleteShader(vertex);
-  gl.deleteShader(fragment);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
-  gl.useProgram(program);
+  const renderer = program(gl, shaderVertex(), shaderFragment());
+  gl.useProgram(renderer);
   gl.enable(gl.DEPTH_TEST);
-  const uniform = name => gl.getUniformLocation(program, name);
-  const uniforms = Object.fromEntries(["uScreen", "uInset", "uEye", "uForward", "uMotion"].map(name => [name, uniform(name)]));
-
   const indices = gl.createBuffer();
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indices);
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(triangles), gl.STATIC_DRAW);
   const mesh = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, mesh);
-  gl.bufferData(gl.ARRAY_BUFFER, vertices.byteLength, gl.DYNAMIC_DRAW);
+  gl.bufferData(gl.ARRAY_BUFFER, points.byteLength, gl.DYNAMIC_DRAW);
   for (const [name, length, offset] of [["aPoint", 3, 0], ["aUV", 2, 3], ["aNormal", 3, 5]]) {
-    const location = gl.getAttribLocation(program, name);
+    const location = gl.getAttribLocation(renderer, name);
     gl.enableVertexAttribArray(location);
     gl.vertexAttribPointer(location, length, gl.FLOAT, false, stride * 4, offset * 4);
   }
-
-  const textures = [gl.createTexture(), gl.createTexture()];
-  for (const [index, name] of ["uFront", "uBack"].entries()) {
-    gl.activeTexture(gl.TEXTURE0 + index);
-    gl.bindTexture(gl.TEXTURE_2D, textures[index]);
+  const uniform = name => gl.getUniformLocation(renderer, name);
+  const motionUniform = uniform("uMotion");
+  const edgeUniform = uniform("uEdge");
+  const directionUniform = uniform("uForward");
+  const offsetUniform = uniform("uOffset");
+  const textures = ["uFront", "uBack"].map((name, slot) => {
+    const texture = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0 + slot);
+    gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.uniform1i(uniform(name), index);
-  }
+    gl.uniform1i(uniform(name), slot);
+    return texture;
+  });
 
   let geometry;
-
   function begin(front, back, options) {
     if (gl.isContextLost()) return false;
-    const { width, height } = options;
-    const inset = Math.ceil(width * .23);
-    const frameWidth = width * 2 + inset * 2;
-    const frameHeight = height + inset * 2;
-    const scale = Math.min(devicePixelRatio || 1, 1.5);
-    const shadowScale = scale * .34;
-    const eye = width * 9;
-    geometry = { ...options, inset, frameWidth, frameHeight, shadowScale, eye };
-    for (const canvas of [paper, shadow]) {
-      const density = canvas === shadow ? shadowScale : scale;
-      const pixelWidth = Math.round(frameWidth * density);
-      const pixelHeight = Math.round(frameHeight * density);
-      if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
-      if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
-      Object.assign(canvas.style, { left: `${-inset}px`, top: `${-inset}px`, width: `${frameWidth}px`, height: `${frameHeight}px` });
-      canvas.hidden = false;
-    }
-    gl.viewport(0, 0, paper.width, paper.height);
-    gl.uniform2f(uniforms.uScreen, frameWidth, frameHeight);
-    gl.uniform2f(uniforms.uInset, inset, inset);
-    gl.uniform1f(uniforms.uEye, eye);
-    gl.uniform1i(uniforms.uForward, options.forward ? 1 : 0);
-    for (const [index, image] of [front, back].entries()) {
-      gl.activeTexture(gl.TEXTURE0 + index);
-      gl.bindTexture(gl.TEXTURE_2D, textures[index]);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    const f = frame(options.width, options.height);
+    const density = Math.min(devicePixelRatio || 1, lightweight ? 1 : 1.45);
+    const shadowScale = lightweight ? .32 : .49;
+    geometry = { ...f, ...options, shadowScale };
+    fit(paper, f, density);
+    fit(shadow, f, shadowScale);
+    view(gl, renderer, f, paper);
+    gl.uniform1i(directionUniform, options.forward ? 1 : 0);
+    for (const [slot, face] of [front, back].entries()) {
+      gl.activeTexture(gl.TEXTURE0 + slot);
+      gl.bindTexture(gl.TEXTURE_2D, textures[slot]);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, face);
     }
     return true;
   }
 
-  const point = (row, column) => (row * pitch + column) * stride;
+  function fold(progress, offset) {
+    const rotation = progress * Math.PI;
+    const swing = Math.sin(rotation);
+    const wave = Math.sin(Math.PI * Math.pow(progress, .73));
+    const { hard } = geometry;
+    return {
+      start: hard ? 1 : .83 - .49 * wave + offset * .23 * swing,
+      angle: hard ? rotation : rotation - .43 * wave * (1 - progress),
+      radius: Math.max(.15, (.35 + .12 * Math.abs(offset)) / Math.max(.001, wave)),
+    };
+  }
 
   function shape(progress, grip) {
     const { width, height, forward, hard, fromDepth, toDepth } = geometry;
-    const direction = forward ? 1 : -1;
+    const sign = forward ? 1 : -1;
     const swing = Math.sin(progress * Math.PI);
-    const phase = progress * Math.PI;
-    const length = width / columns;
-    let lift = 0;
-
+    const lift = .27;
     for (let row = 0; row <= rows; row++) {
       const v = row / rows;
-      let x = width;
-      let z = .21;
-      for (let column = 0; column <= columns; column++) {
-        const u = column / columns;
-        const i = point(row, column);
-        const rise = hard ? 0 : (v - grip) * swing * u * u * width * .025;
-        const stack = (fromDepth * (1 - progress) + toDepth * progress) * u;
-        vertices[i] = x;
-        vertices[i + 1] = v * height + rise + stack;
-        vertices[i + 2] = z;
-        vertices[i + 3] = u;
-        vertices[i + 4] = v;
-        lift = Math.max(lift, z);
-        // Arc-length stays fixed. A traveling bend carries the grip force across the free edge.
-        const bend = (u - .42) * (1.51 + .56 * swing) + (v - grip) * u * .93;
-        const angle = phase + (hard ? 0 : swing * bend);
-        x += direction * Math.cos(angle) * length;
-        z += Math.sin(angle) * length;
+      const fromGrip = v - grip;
+      // The fold starts at the gripped edge and travels inwards. Its diagonal
+      // changes with the grip, while the strip at the binding stays straight.
+      const { start, angle, radius } = fold(progress, fromGrip);
+      const ca = Math.cos(angle), sa = Math.sin(angle);
+      for (let col = 0; col <= columns; col++) {
+        const u = col / columns;
+        const i = index(row, col);
+        const distance = Math.max(0, u - start);
+        const bend = Math.min(distance / radius, Math.max(0, Math.PI - angle) * .87);
+        // Exact circular arc length, followed by a tangent when the sheet is
+        // close to landing. The endpoint does not stretch as curvature grows.
+        const tail = Math.max(0, distance - radius * bend);
+        const along = u - distance + radius * Math.sin(bend) + tail * Math.cos(bend);
+        const up = radius * (1 - Math.cos(bend)) + tail * Math.sin(bend);
+        const twist = hard ? 0 : fromGrip * swing * u * u * width * .034;
+        const binding = hard ? 0 : 2.4 * swing * Math.sin(Math.PI * Math.min(1, u * 1.28));
+        const stack = (fromDepth * (1 - progress) + toDepth * progress) * swing * u;
+        points[i] = width + width * sign * (along * ca - up * sa);
+        points[i + 1] = height * v + twist;
+        points[i + 2] = lift + width * (along * sa + up * ca) + binding + stack;
+        points[i + 3] = u;
+        points[i + 4] = v;
       }
     }
-
     for (let row = 0; row <= rows; row++) {
-      for (let column = 0; column <= columns; column++) {
-        const i = point(row, column);
-        const l = point(row, Math.max(0, column - 1));
-        const r = point(row, Math.min(columns, column + 1));
-        const t = point(Math.max(0, row - 1), column);
-        const b = point(Math.min(rows, row + 1), column);
-        const ux = vertices[r] - vertices[l], uy = vertices[r + 1] - vertices[l + 1], uz = vertices[r + 2] - vertices[l + 2];
-        const vx = vertices[b] - vertices[t], vy = vertices[b + 1] - vertices[t + 1], vz = vertices[b + 2] - vertices[t + 2];
-        const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-        const magnitude = Math.hypot(nx, ny, nz) || 1;
-        vertices[i + 5] = nx / magnitude;
-        vertices[i + 6] = ny / magnitude;
-        vertices[i + 7] = nz / magnitude;
+      for (let col = 0; col <= columns; col++) {
+        const i = index(row, col);
+        const l = index(row, Math.max(0, col - 1)), r = index(row, Math.min(columns, col + 1));
+        const t = index(Math.max(0, row - 1), col), b = index(Math.min(rows, row + 1), col);
+        const x = points[r] - points[l], y = points[r + 1] - points[l + 1], z = points[r + 2] - points[l + 2];
+        const dx = points[b] - points[t], dy = points[b + 1] - points[t + 1], dz = points[b + 2] - points[t + 2];
+        const nx = y * dz - z * dy, ny = z * dx - x * dz, nz = x * dy - y * dx;
+        const norm = Math.hypot(nx, ny, nz) || 1;
+        points[i + 5] = sign * nx / norm;
+        points[i + 6] = sign * ny / norm;
+        points[i + 7] = sign * nz / norm;
       }
     }
-    return lift;
+    if (hard) setBoardEdge();
   }
 
-  function cast(lift, motion) {
-    const { width, height, inset, frameWidth, frameHeight, shadowScale } = geometry;
+  function follow(distance) {
+    const { width, hard, forward, eye } = geometry;
+    const sign = forward ? 1 : -1;
+    const goal = 1 - distance / width;
+    let lo = 0, hi = 1;
+    for (let iteration = 0; iteration < 12; iteration++) {
+      const progress = (lo + hi) / 2;
+      const { start, angle, radius } = fold(progress, 0);
+      const arc = 1 - start;
+      const bend = Math.min(arc / radius, (Math.PI - angle) * .87);
+      const tail = arc - radius * bend;
+      const along = start + radius * Math.sin(bend) + tail * Math.cos(bend);
+      const up = radius * (1 - Math.cos(bend)) + tail * Math.sin(bend);
+      const lift = along * Math.sin(angle) + up * Math.cos(angle);
+      const reach = (along * Math.cos(angle) - up * Math.sin(angle) - sign * .17 * lift) /
+        (1 - width * lift / eye) + (hard ? progress * .5 : 0);
+      if (reach > goal) lo = progress;
+      else hi = progress;
+    }
+    return (lo + hi) / 2;
+  }
+
+  function setBoardEdge() {
+    const thickness = Math.max(4, geometry.width * .011);
+    let cursor = count * stride;
+    for (let i = 0; i < outline.length - 1; i++) {
+      const a = outline[i] * stride;
+      const b = outline[i + 1] * stride;
+      for (const [from, offset] of [[a, 0], [b, 0], [b, thickness], [a, 0], [b, thickness], [a, thickness]]) {
+        points.copyWithin(cursor, from, from + stride);
+        for (let axis = 0; axis < 3; axis++) points[cursor + axis] -= offset * points[from + 5 + axis];
+        cursor += stride;
+      }
+    }
+  }
+
+  function cast(motion) {
+    const { width, height, inset, fullWidth, fullHeight, shadowScale } = geometry;
     shade.setTransform(shadowScale, 0, 0, shadowScale, 0, 0);
-    shade.clearRect(0, 0, frameWidth, frameHeight);
-    if (motion < .015) return;
+    shade.clearRect(0, 0, fullWidth, fullHeight);
+    if (motion < .018) return;
     shade.save();
     shade.translate(inset, inset);
     shade.beginPath();
     shade.rect(0, 0, width * 2, height);
     shade.clip();
-    shade.beginPath();
-    function project(row, column) {
-      const i = point(row, column);
-      const z = vertices[i + 2];
-      shade.lineTo(vertices[i] + z * .29, vertices[i + 1] + z * .17);
+    // Project both horizontal silhouettes from the deformed mesh. The two
+    // light footprints approximate a broad key light and sharper contact.
+    for (const [softness, direction, darkness] of [[4 + width * .025 * motion, .37, .21], [1 + width * .008 * motion, .24, .25]]) {
+      shade.beginPath();
+      for (const at of outline) {
+        const i = at * stride;
+        const z = Math.max(0, points[i + 2]);
+        shade.lineTo(points[i] + z * direction, points[i + 1] + z * .14);
+      }
+      shade.closePath();
+      shade.filter = "blur(" + softness * shadowScale + "px)";
+      shade.fillStyle = "rgba(54,29,18," + darkness * Math.min(1, motion * 2.4) + ")";
+      shade.fill();
     }
-    for (let column = 0; column <= columns; column++) project(0, column);
-    for (let row = 1; row <= rows; row++) project(row, columns);
-    for (let column = columns - 1; column >= 0; column--) project(rows, column);
-    shade.closePath();
-    shade.filter = `blur(${(2 + lift * .037) * shadowScale}px)`;
-    shade.fillStyle = `rgba(46,27,17,${.28 * motion})`;
-    shade.fill();
     shade.restore();
   }
 
-  function boardEdge(motion) {
-    if (motion < .025) return;
-    const { inset, frameWidth, frameHeight, eye, width } = geometry;
-    const project = (row, column) => {
-      const i = point(row, column);
-      const perspective = 1 - vertices[i + 2] / eye;
-      return [(vertices[i] + inset - frameWidth / 2) / perspective + frameWidth / 2,
-        (vertices[i + 1] + inset - frameHeight / 2) / perspective + frameHeight / 2];
-    };
-    shade.save();
-    shade.lineJoin = "round";
-    shade.globalAlpha = Math.min(1, motion * 2);
-    shade.strokeStyle = "#602f2e";
-    shade.lineWidth = Math.max(2.6, width * .007);
-    shade.beginPath();
-    shade.moveTo(...project(0, 0));
-    shade.lineTo(...project(0, columns));
-    shade.lineTo(...project(rows, columns));
-    shade.lineTo(...project(rows, 0));
-    shade.stroke();
-    shade.restore();
-  }
-
-  return {
-    begin,
-    paint(progress, grip) {
-      const motion = Math.sin(progress * Math.PI);
-      const lift = shape(progress, grip);
-      cast(lift, motion);
-      if (geometry.hard) boardEdge(motion);
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.uniform1f(uniforms.uMotion, Math.min(1, motion * (geometry.hard ? .79 : 1.5)));
-      gl.bufferSubData(gl.ARRAY_BUFFER, 0, vertices);
+  function paint(progress, grip) {
+    const motion = Math.sin(progress * Math.PI);
+    shape(progress, grip);
+    cast(motion);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.uniform1f(motionUniform, Math.min(1, motion * 1.52));
+    gl.uniform1f(edgeUniform, 0);
+    gl.uniform1f(offsetUniform, 0);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, points);
+    if (geometry.hard) {
+      const thickness = Math.max(4, geometry.width * .011);
+      gl.enable(gl.CULL_FACE);
+      gl.cullFace(geometry.forward ? gl.FRONT : gl.BACK);
       gl.drawElements(gl.TRIANGLES, triangles.length, gl.UNSIGNED_SHORT, 0);
-    },
-    clear() { paper.hidden = shadow.hidden = true; },
-    get ready() { return !gl.isContextLost(); },
-  };
+      gl.cullFace(geometry.forward ? gl.BACK : gl.FRONT);
+      gl.uniform1f(offsetUniform, thickness * Math.min(1, motion * 8));
+      gl.drawElements(gl.TRIANGLES, triangles.length, gl.UNSIGNED_SHORT, 0);
+      gl.disable(gl.CULL_FACE);
+      gl.uniform1f(offsetUniform, 0);
+      gl.uniform1f(edgeUniform, Math.min(1, motion * 8));
+      if (motion > .02) gl.drawArrays(gl.TRIANGLES, count, (outline.length - 1) * 6);
+    } else {
+      gl.drawElements(gl.TRIANGLES, triangles.length, gl.UNSIGNED_SHORT, 0);
+    }
+  }
+
+  function shaderVertex() {
+    return [
+      projection,
+      "attribute vec3 aPoint; attribute vec2 aUV; attribute vec3 aNormal;",
+      "uniform float uOffset; varying vec2 vUV; varying vec3 vNormal;",
+      "void main() { gl_Position = project(aPoint - aNormal * uOffset); vUV = aUV; vNormal = aNormal; }",
+    ].join("\n");
+  }
+
+  function shaderFragment() {
+    return [
+      "precision mediump float;",
+      "uniform sampler2D uFront, uBack;",
+      "uniform bool uForward;",
+      "uniform float uMotion, uEdge;",
+      "varying vec2 vUV; varying vec3 vNormal;",
+      "void main() {",
+      "  bool front = gl_FrontFacing != uForward;",
+      "  float x = front == uForward ? vUV.x : 1.0 - vUV.x;",
+      "  vec3 color = front ? texture2D(uFront, vec2(x, vUV.y)).rgb : texture2D(uBack, vec2(x, vUV.y)).rgb;",
+      "  vec3 n = normalize(vNormal) * (front ? 1.0 : -1.0);",
+      "  float key = max(0.0, dot(n, normalize(vec3(-.42, -.48, .76))));",
+      "  float light = mix(1.0, .66 + key * .37, uMotion);",
+      "  vec3 cloth = vec3(.31,.12,.14) * (.8 + key * .23);",
+      "  gl_FragColor = vec4(mix(color * light, cloth, uEdge), 1.0);",
+      "}",
+    ].join("\n");
+  }
+
+  return { begin, paint, follow, clear() { paper.hidden = shadow.hidden = true; }, get ready() { return !gl.isContextLost(); } };
 };

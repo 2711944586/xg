@@ -1,7 +1,8 @@
 "use strict";
 
 window.BookLeaves = (() => {
-  const { title, photos, sources } = window.EDITION;
+  const { title, photos } = window.EDITION;
+  const clusters = ["leadership", "people", "theory", "people", "security", "solidarity", "security", "solidarity", "leadership"];
 
   function element(tag, className, value) {
     const node = document.createElement(tag);
@@ -26,18 +27,6 @@ window.BookLeaves = (() => {
   }
 
   function renderEntries({ kind, items, start }) {
-    if (kind === "references") {
-      const list = element("ul", "references");
-      for (const key of items) {
-        const [name, detail, address] = sources[key];
-        const item = element("li");
-        const link = element("a", "", name);
-        link.href = address;
-        item.append(link, element("span", "source-detail", detail));
-        list.append(item);
-      }
-      return list;
-    }
     if (kind === "numbered") {
       const list = element("ol", "numbered");
       list.start = start;
@@ -45,23 +34,69 @@ window.BookLeaves = (() => {
         const row = element("li");
         const number = element("span", "number", String(start + index).padStart(2, "0"));
         number.setAttribute("aria-hidden", "true");
+        number.dataset.cluster = clusters[start + index - 1];
         row.append(number, element("span", "", name));
         list.append(row);
       }
       return list;
     }
     if (kind === "era") {
-      const strip = element("ol", "era");
-      for (const [name, summary, key, years] of items) {
-        const row = element("li", "era-entry");
-        row.append(picture(key, "era-image"), element("p", "era-date", years),
-          element("h3", "", name), element("p", "", summary));
-        strip.append(row);
+      const matrix = element("table", "era-matrix");
+      const head = matrix.createTHead().insertRow();
+      const phase = element("th", "matrix-label", "历史阶段");
+      phase.scope = "col";
+      head.append(phase);
+      for (const [name, , , , years] of items) {
+        const cell = element("th");
+        cell.scope = "col";
+        cell.append(element("time", "era-date", years), element("span", "", name));
+        head.append(cell);
       }
-      return strip;
+      const body = matrix.createTBody();
+      for (const [i, label] of ["任务", "成就", "承接"].entries()) {
+        const row = body.insertRow();
+        const cell = element("th", "matrix-label", label);
+        cell.scope = "row";
+        row.append(cell, ...items.map(item => element("td", "", item[i + 1])));
+      }
+      return matrix;
+    }
+    if (kind === "pairing") {
+      const list = element("dl", "pairing");
+      for (const [name, summary, numbers] of items) {
+        const row = element("div", "pair");
+        const marks = element("span", "pair-marks");
+        for (const number of numbers) {
+          const mark = element("span", "number", String(number).padStart(2, "0"));
+          mark.dataset.cluster = clusters[number - 1];
+          marks.append(mark);
+        }
+        const heading = element("dt");
+        heading.append(marks, element("span", "", name));
+        row.append(heading, element("dd", "", summary));
+        list.append(row);
+      }
+      return list;
+    }
+    if (kind === "course") {
+      const table = element("table", "course-matrix");
+      const head = table.createTHead().insertRow();
+      for (const label of ["讲话命题", "教材对读", "在全文中的作用"]) {
+        const cell = element("th", "", label);
+        cell.scope = "col";
+        head.append(cell);
+      }
+      const body = table.createTBody();
+      for (const [name, textbook, role] of items) {
+        const row = body.insertRow();
+        const heading = element("th", "", name);
+        heading.scope = "row";
+        row.append(heading, element("td", "", textbook), element("td", "", role));
+      }
+      return table;
     }
     const list = element("dl", kind === "map" ? "flow chapter-map" : kind);
-    for (const [name, summary, interpretation] of items) {
+    for (const [index, [name, summary, interpretation]] of items.entries()) {
       const row = element("div", "entry");
       const term = element("dt");
       if (kind === "map") {
@@ -71,6 +106,14 @@ window.BookLeaves = (() => {
       } else term.textContent = name;
       const description = element("dd", "", summary);
       row.append(term, description);
+      if (kind === "cycle" || kind === "journey") {
+        const last = index === items.length - 1;
+        if (!last || kind === "cycle") {
+          const arrow = element("span", "diagram-arrow", last ? "↺" : "↓");
+          arrow.setAttribute("aria-hidden", "true");
+          row.append(arrow);
+        }
+      }
       if (interpretation && kind !== "map") row.append(element("dd", "interpretation", interpretation));
       list.append(row);
     }
@@ -109,14 +152,19 @@ window.BookLeaves = (() => {
 
   function jacket(node, front) {
     if (front) {
+      const art = element("img", "cover-art");
+      art.src = "assets/cover-archive.webp";
+      art.alt = photos["cover-archive"][0];
+      art.draggable = false;
       const heading = element("h1");
       heading.append(element("span", "", "百年回望，"), element("span", "", "何以开新局"));
-      node.append(element("p", "cover-series", "经典研读"), heading,
-        element("p", "cover-subtitle", "习近平《在庆祝中国共产党成立100周年大会上的讲话》"),
-        picture("plaza", "cover-plate"), element("p", "cover-date", "二〇二一年七月一日"));
+      const typography = element("div", "cover-type");
+      typography.append(element("p", "cover-series", "经典研读"), heading,
+        element("p", "cover-subtitle", "习近平《在庆祝中国共产党成立100周年大会上的讲话》"));
+      node.append(art, typography);
       return;
     }
-    node.append(element("p", "back-title", title), element("p", "back-line", "由百年奋斗的历史条件，理解继续前行的要求。"));
+    node.append(element("p", "back-title", title), element("p", "back-line", "从百年奋斗中理解新征程的条件与任务。"));
   }
 
   function render(page, side) {
@@ -135,20 +183,5 @@ window.BookLeaves = (() => {
     return node;
   }
 
-  function images(page) {
-    const keys = new Set();
-    for (const side of ["left", "right"]) {
-      const leaf = page?.[side];
-      if (!leaf) continue;
-      if (leaf.style === "cover") keys.add("plaza");
-      for (const { kind, key, keys: group, items } of leaf.blocks) {
-        if (kind === "photo") keys.add(key);
-        if (kind === "gallery") group.forEach(value => keys.add(value));
-        if (kind === "era") items.forEach(item => keys.add(item[2]));
-      }
-    }
-    return keys;
-  }
-
-  return { render, images };
+  return { render };
 })();

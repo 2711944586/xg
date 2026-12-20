@@ -1,26 +1,21 @@
 # 百年回望，何以开新局
 
-《习近平新时代中国特色社会主义思想概论》经典篇目研读。网页以习近平2021年7月1日讲话为主线，从两个百年目标的交汇，读到四个伟大成就、伟大建党精神和九项要求，再联系教材与两则案例。
+2021年7月1日讲话经典研读，包含 20 个正式翻阅画面。网页按讲话的历史进程、精神根源和九项要求展开，保留两个案例与综合结语。图文出处见[来源与使用依据](资料/来源与使用依据.md)。
 
-## 本地成品
+## 本地使用
 
-在项目根目录双击文件即可打开。
+- [PowerPoint 演示](百年回望何以开新局.pptx)和 [Word 讲稿](百年回望何以开新局讲稿.docx)位于项目根目录，可直接双击。
+- 课堂投影时，从根目录运行 `python -m http.server 8000 --directory docs`，打开 `http://localhost:8000/`。点击封面或书页边缘翻页，也可用拖拽、方向键、目录和全屏。
+- 字体、影像和脚本均使用本地资源。桌面使用双页展开和 WebGL。窄屏按单列排版，可触屏横划。系统减少动效或 WebGL 不可用时直接换页。
 
-- [PowerPoint 演示](百年回望何以开新局.pptx)（原课堂汇报版，20 页，含演讲者备注）
-- [Word 逐页讲稿](百年回望何以开新局讲稿.docx)（对应原课堂汇报版 PPT，附课堂追问）
+## 网页与上线
 
-## 网页演示
+GitHub Pages 从 `main` 的 `docs/` 发布到[在线阅读地址](https://2711944586.github.io/xg/)。
 
-双击 [`docs/index.html`](docs/index.html) 可以直接阅读。课堂投影可在项目根目录运行 `python -m http.server 8000 --directory docs`，然后打开 `http://localhost:8000`，以便浏览器允许将本地图像载入 WebGL 翻页纹理。
+- `docs/book-content.js` 保存正文、画面锚点、讲解权重与来源。`docs/book-pages.js` 将内容生成语义化 HTML，`docs/reader.css` 负责图版、字级和响应式布局。
+- `docs/book-model.js` 管理封板、纸芯、内衬和装订曲面。`docs/paper-gl.js` 计算活动纸页的卷曲、法线和投影。`docs/paper-texture.js` 在图片解码、字体就绪后从排版生成双面纹理。
+- `docs/reader.js` 统一管理键盘、拖拽、导航和邻页准备。旧讲稿中的 `#references` 锚点会打开总结画面。
 
-网页共 21 个画面。点击封面、纸页边缘或用左右方向键翻阅，桌面端也可拖拽纸页外角，窄屏端可横滑。目录可跳转到任意画面，全屏时控制栏会在闲置后隐藏。浏览器关闭 WebGL 或系统设为减少动态效果时，自动切换为直接换页。
+## 复查
 
-正文讲解按 20 分钟编排。原文细读、历史分析、理论联系、现实案例和青年思考分别约占 45%、25%、15%、10%、5%。封面、参考文献和封底不计入讲解时间。
-
-[在线地址](https://2711944586.github.io/xg/)由 GitHub Pages 从 `main` 分支的 `/docs` 发布。网页用相对路径加载本地图像、字体、脚本和样式。
-
-## 源文件与更新
-
-- `docs/edition.js` 保存网页研读内容、画面编排、讲解时间及图文来源。`docs/leaves.js` 与 `docs/reader.css` 负责版式、书体和响应式阅读，图片及字体在 `docs/assets/`。
-- `docs/reader.js` 管理翻页状态、目录、键盘与触屏操作。`docs/paper-texture.js` 从当前 HTML 页生成临时纹理，`docs/paper-gl.js` 计算纸页曲面、受光与投影。
-- `docs/content.js` 和 `scripts/build_materials.py` 用于重新生成原课堂汇报版 Word 与 PPT。安装 `python-pptx`、`python-docx` 和 `Pillow` 后，在根目录运行 `python scripts/build_materials.py`。脚本会覆盖根目录中的同名文件。
+安装 Python 的 `playwright` 和 `Pillow`，并使用本机 Microsoft Edge。运行 `python scripts/check-web.py` 可复测本地 `/xg/` 子路径。加上 `--url https://2711944586.github.io/xg/` 可测实际线上入口。用 `--screenshots` 指定临时输出目录，保存逐页图、联系表和翻页截图。
