@@ -79,19 +79,24 @@ window.createPaperRenderer = function createPaperRenderer(paper, shadow) {
     return true;
   }
 
-  function fold(progress, offset) {
+  function fold(progress, offset, peel = 0) {
+    const locality = Math.exp(-15 * offset * offset);
+    if (!geometry.hard) {
+      progress -= (1 - locality) * .036 * Math.sin(Math.PI * progress) * (1 - 2 * progress);
+    }
     const rotation = progress * Math.PI;
     const swing = Math.sin(rotation);
     const wave = Math.sin(Math.PI * Math.pow(progress, .73));
     const { hard } = geometry;
+    const corner = hard ? 0 : peel * locality * Math.max(0, 1 - progress * 9);
     return {
-      start: hard ? 1 : .83 - .49 * wave + offset * .23 * swing,
+      start: hard ? 1 : .83 - .49 * wave + offset * .23 * swing - .055 * corner,
       angle: hard ? rotation : rotation - .43 * wave * (1 - progress),
-      radius: Math.max(.15, (.35 + .12 * Math.abs(offset)) / Math.max(.001, wave)),
+      radius: Math.max(.15, (.35 + .12 * Math.abs(offset)) / Math.max(.001, wave + corner * .33)),
     };
   }
 
-  function shape(progress, grip) {
+  function shape(progress, grip, peel) {
     const { width, height, forward, hard, fromDepth, toDepth } = geometry;
     const sign = forward ? 1 : -1;
     const swing = Math.sin(progress * Math.PI);
@@ -101,7 +106,7 @@ window.createPaperRenderer = function createPaperRenderer(paper, shadow) {
       const fromGrip = v - grip;
       // The fold starts at the gripped edge and travels inwards. Its diagonal
       // changes with the grip, while the strip at the binding stays straight.
-      const { start, angle, radius } = fold(progress, fromGrip);
+      const { start, angle, radius } = fold(progress, fromGrip, peel);
       const ca = Math.cos(angle), sa = Math.sin(angle);
       for (let col = 0; col <= columns; col++) {
         const u = col / columns;
@@ -203,9 +208,9 @@ window.createPaperRenderer = function createPaperRenderer(paper, shadow) {
     shade.restore();
   }
 
-  function paint(progress, grip) {
-    const motion = Math.sin(progress * Math.PI);
-    shape(progress, grip);
+  function paint(progress, grip, peel = 0) {
+    const motion = Math.max(Math.sin(progress * Math.PI), peel * .09);
+    shape(progress, grip, peel);
     cast(motion);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.uniform1f(motionUniform, Math.min(1, motion * 1.52));

@@ -46,6 +46,26 @@ window.BookLeaves = (() => {
     return figure;
   }
 
+  function fusion(items) {
+    const diagram = element("div", "fusion");
+    const nodes = items.map(([name, description], index) => {
+      const node = element("div", `fusion-node fusion-${index}`);
+      node.append(element("h3", "", name), element("p", "", description));
+      return node;
+    });
+    const connector = style => {
+      const line = element("div", `fusion-connector ${style}`);
+      line.setAttribute("aria-hidden", "true");
+      line.append(element("span"), element("span"));
+      if (style !== "down") line.append(element("i", "fusion-beam"));
+      return line;
+    };
+    const feedback = element("div", "fusion-feedback", "↑ 实践检验与反馈");
+    diagram.append(nodes[0], connector("split"), nodes[1], nodes[2],
+      connector("merge"), nodes[3], connector("down"), nodes[4], feedback);
+    return diagram;
+  }
+
   function renderEntries({ kind, items, start }) {
     if (kind === "numbered") {
       const list = element("ol", "numbered");
@@ -63,7 +83,7 @@ window.BookLeaves = (() => {
     if (kind === "era") {
       const matrix = element("table", "era-matrix");
       const head = matrix.createTHead().insertRow();
-      const phase = element("th", "matrix-label", "历史阶段");
+      const phase = element("th", "matrix-label", "阶段");
       phase.scope = "col";
       head.append(phase);
       for (const [name, , , , years] of items) {
@@ -166,6 +186,7 @@ window.BookLeaves = (() => {
         gallery.append(...block.keys.map(key => picture(key)));
         return gallery;
       }
+      case "fusion": return fusion(block.items);
       default: return renderEntries(block);
     }
   }
@@ -173,16 +194,18 @@ window.BookLeaves = (() => {
   function jacket(node, front) {
     if (front) {
       const artwork = element("figure", "cover-plate");
-      artwork.append(imageFor("fuxing", "cover-art"), captionFor("fuxing", "cover-credit"));
+      artwork.append(imageFor("centenary-square", "cover-art"), captionFor("centenary-square", "cover-credit"));
       const heading = element("h1");
       heading.append(element("span", "", "百年回望，"), element("span", "", "何以开新局"));
       const typography = element("div", "cover-type");
-      typography.append(element("p", "cover-series", "经典研读"), heading,
+      typography.append(element("p", "cover-date", "1921—2021"), heading);
+      const imprint = element("div", "cover-imprint");
+      imprint.append(element("p", "cover-series", "经典研读"),
         element("p", "cover-subtitle", "习近平《在庆祝中国共产党成立100周年大会上的讲话》"));
-      node.append(typography, artwork);
+      node.append(artwork, typography, imprint);
       return;
     }
-    node.append(element("p", "back-title", title), element("p", "back-line", "从百年奋斗中理解新征程的条件与任务。"));
+    node.append(element("p", "back-title", title), element("p", "back-line", "以史为鉴，开创未来"));
   }
 
   function render(page, side) {

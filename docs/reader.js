@@ -24,6 +24,11 @@
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   const byHash = () => Math.max(0, pages.findIndex(page => `#${page.id}` === (location.hash === "#references" ? "#closing" : location.hash)));
   const idle = callback => (window.requestIdleCallback || (fn => setTimeout(fn, 32)))(callback);
+  const demonstration = [
+    [0, "cover"], [3550, "centenary", "turn"], [5000, "argument"], [20000, "achievements"],
+    [40000, "spirit"], [55000, "requirements"], [80000, "textbook"], [90000, "closing"],
+    [103500, "back", "turn"], [105000],
+  ];
   const textures = new Map();
   const prepared = new Map();
   let page = byHash();
@@ -38,6 +43,8 @@
   let paper = null;
   let model = null;
   let motionTooSlow = false;
+  let demonstrationTimer;
+  let hoverRequest;
 
   try { paper = window.createPaperRenderer(canvas, get("turn-shadow")); } catch { /* Keep the HTML reader available. */ }
   const modelCanvas = get("book-model");
@@ -148,12 +155,14 @@
     folio.textContent = `${pad(page + 1)} / ${pad(pages.length)}`;
     previous.disabled = edgePrev.disabled = page === 0;
     next.disabled = edgeNext.disabled = page === lastPage;
-    if (historyMode === "push" && location.hash !== `#${data.id}`) history.pushState(null, "", `#${data.id}`);
+    if (historyMode !== "none" && location.hash !== `#${data.id}`) {
+      history[historyMode === "replace" ? "replaceState" : "pushState"](null, "", `#${data.id}`);
+    }
     if (compact.matches) scrollTo({ top: 0, behavior: "instant" });
     prepareNeighbors();
   }
 
-  function begin(target) {
+  function begin(target, previewGrip) {
     if (compact.matches || reduced.matches || motionTooSlow || !paper?.ready) return false;
     const forward = target > page;
     const activeSide = forward ? 1 : 0;
@@ -178,9 +187,11 @@
     underneath.setAttribute("aria-hidden", "true");
     underneath.inert = true;
     origin.replaceWith(underneath);
-    spread.inert = true;
+    const preview = previewGrip !== undefined;
+    spread.inert = !preview;
     book.classList.add("turning");
-    turning = { target, hard, origin, underneath, progress: 0, grip: .79, frame: 0 };
+    book.classList.toggle("previewing", preview);
+    turning = { target, hard, origin, underneath, progress: 0, grip: previewGrip ?? .79, peel: 0, preview, frame: 0 };
     paint(0);
     return true;
   }
@@ -189,7 +200,7 @@
     turning.progress = progress;
     const position = page + (turning.target - page) * progress;
     stack(position);
-    paper.paint(progress, turning.grip);
+    paper.paint(progress, turning.grip, turning.peel);
   }
 
   function finish(commit, continueQueue = true) {
@@ -197,16 +208,41 @@
     const { target, origin, underneath, frame } = turning;
     cancelAnimationFrame(frame);
     paper?.clear();
-    book.classList.remove("turning");
+    book.classList.remove("turning", "previewing");
     spread.inert = false;
     turning = null;
-    if (commit) display(target);
+    if (commit) display(target, reader.dataset.demonstration ? "replace" : "push");
     else {
       underneath.replaceWith(origin);
       stack(page);
       prepareNeighbors();
     }
     if (continueQueue) takeStep();
+  }
+
+  function liftPreview(direction, grip) {
+    const target = page + direction;
+    if (turning || loading || pointer || toc.open || compact.matches || reduced.matches ||
+        motionTooSlow || !paper?.ready || target <= 0 || target >= lastPage ||
+        page <= 0 || page >= lastPage || !begin(target, grip)) return;
+    const turn = turning;
+    let start;
+    function lift(now) {
+      start ??= now;
+      const t = Math.min(1, (now - start) / 155);
+      turn.peel = 1 - (1 - t) ** 2;
+      paint(0);
+      turn.frame = t < 1 ? requestAnimationFrame(lift) : 0;
+    }
+    turn.frame = requestAnimationFrame(lift);
+  }
+
+  function promotePreview() {
+    cancelAnimationFrame(turning.frame);
+    turning.frame = 0;
+    turning.preview = false;
+    book.classList.remove("previewing");
+    spread.inert = true;
   }
 
   function settle(commit, velocity = 0) {
@@ -258,18 +294,28 @@
       if (page !== source || Math.sign(requested - page) !== Math.sign(target - source)) return takeStep();
       if (begin(target)) settle(true);
       else {
-        display(target);
+        display(target, reader.dataset.demonstration ? "replace" : "push");
         takeStep();
       }
     });
   }
 
-  function move(amount) {
+  function move(amount, internal = false) {
+    if (!internal) stopDemonstration();
     requested = clamp(requested + amount, 0, lastPage);
+    if (turning?.preview) {
+      if (turning.target === requested) {
+        promotePreview();
+        settle(true);
+        return;
+      }
+      finish(false, false);
+    }
     takeStep();
   }
 
-  function jump(index, historyMode = "push") {
+  function jump(index, historyMode = "push", internal = false) {
+    if (!internal) stopDemonstration();
     pointer = null;
     finish(false, false);
     requested = index;
@@ -287,6 +333,33 @@
         takeStep();
       });
     }
+  }
+
+  function stopDemonstration() {
+    clearTimeout(demonstrationTimer);
+    demonstrationTimer = undefined;
+    delete reader.dataset.demonstration;
+  }
+
+  function startDemonstration() {
+    stopDemonstration();
+    reader.dataset.demonstration = "active";
+    const started = performance.now();
+    let cue = 0;
+    function advance() {
+      const [, id, transition] = demonstration[cue++];
+      if (!id) {
+        stopDemonstration();
+        return;
+      }
+      const target = pages.findIndex(entry => entry.id === id);
+      if (transition === "turn" && target === page + 1 && !loading && !turning) move(1, true);
+      else jump(target, "replace", true);
+      const [at, following] = demonstration[cue];
+      if (following) prepare(pages.findIndex(entry => entry.id === following));
+      demonstrationTimer = setTimeout(advance, Math.max(0, started + at - performance.now()));
+    }
+    advance();
   }
 
   const tocLinks = [];
@@ -322,6 +395,8 @@
   }
 
   contents.addEventListener("click", () => {
+    stopDemonstration();
+    if (turning?.preview) finish(false, false);
     for (const [index, link] of tocLinks.entries()) {
       if (index === page) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
@@ -340,9 +415,10 @@
   }
 
   book.addEventListener("pointerdown", event => {
-    if (!event.isPrimary || event.button !== 0 || turning || loading || toc.open || event.target.closest("a")) return;
+    if (!event.isPrimary || event.button !== 0 || (turning && !turning.preview) || loading || toc.open || event.target.closest("a")) return;
     const edge = event.target.closest(".turn-edge");
     if (!edge && !(compact.matches && event.pointerType === "touch")) return;
+    stopDemonstration();
     const bounds = spread.getBoundingClientRect();
     pointer = {
       id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp, lastX: event.clientX,
@@ -352,7 +428,30 @@
   });
 
   window.addEventListener("pointermove", event => {
-    if (pointer?.id !== event.pointerId) return;
+    if (pointer?.id !== event.pointerId) {
+      if (!pointer && event.pointerType === "mouse" && !reader.dataset.demonstration) {
+        const edge = event.target.closest(".turn-edge");
+        const bounds = edge?.getBoundingClientRect();
+        const grip = bounds ? (event.clientY - bounds.top) / bounds.height : .5;
+        const direction = edge === edgePrev ? -1 : 1;
+        const corner = edge && (grip < .19 || grip > .81);
+        if (turning?.preview && (!corner || turning.target !== page + direction)) finish(false, false);
+        if (!corner) hoverRequest = undefined;
+        else if (!turning && !loading && !compact.matches && !reduced.matches && !motionTooSlow && paper?.ready) {
+          const target = page + direction;
+          if (page <= 0 || page >= lastPage || target <= 0 || target >= lastPage) return;
+          const source = page;
+          const ticket = navigation;
+          const request = hoverRequest = {};
+          Promise.all([prepare(source).ready, prepare(target).ready, window.PaperTexture.prepare()]).then(() => {
+            if (hoverRequest === request && page === source && navigation === ticket && !reader.dataset.demonstration) {
+              liftPreview(direction, grip);
+            }
+          });
+        }
+      }
+      return;
+    }
     const dx = event.clientX - pointer.x;
     const dy = event.clientY - pointer.y;
     if (!pointer.dragged) {
@@ -362,7 +461,11 @@
       if (!pages[page + pointer.direction]) return;
       pointer.dragged = true;
       book.setPointerCapture(event.pointerId);
-      begin(page + pointer.direction);
+      if (turning?.preview && turning.target === page + pointer.direction) promotePreview();
+      else {
+        if (turning?.preview) finish(false, false);
+        begin(page + pointer.direction);
+      }
     }
     pointer.velocity = (event.clientX - pointer.lastX) / Math.max(1, event.timeStamp - pointer.time);
     pointer.time = event.timeStamp;
@@ -394,8 +497,12 @@
 
   window.addEventListener("pointerup", release);
   window.addEventListener("pointercancel", release);
+  book.addEventListener("pointerleave", () => {
+    hoverRequest = undefined;
+    if (turning?.preview && !pointer) finish(false, false);
+  });
   spread.addEventListener("click", event => {
-    if (performance.now() < suppressClick || !compact.matches || !event.target.closest(".jacket") || event.target.closest("a")) return;
+    if (performance.now() < suppressClick || !event.target.closest(".jacket") || event.target.closest("a")) return;
     if (page === 0) move(1);
     if (page === lastPage) move(-1);
   });
@@ -426,7 +533,13 @@
     wakeControls();
     if (toc.open || event.altKey || event.ctrlKey || event.metaKey || event.target.matches("input, textarea, select, [contenteditable]")) return;
     const changes = { ArrowLeft: -1, PageUp: -1, ArrowRight: 1, PageDown: 1 };
-    if (event.key in changes) {
+    if (event.code === "KeyD" && !event.repeat) {
+      event.preventDefault();
+      if (reader.dataset.demonstration) jump(page, "none");
+      else startDemonstration();
+    } else if (event.key === "Escape" && reader.dataset.demonstration) {
+      jump(page, "none");
+    } else if (event.key in changes) {
       event.preventDefault();
       move(changes[event.key]);
     } else if (event.key === "Home" || event.key === "End") {
@@ -438,7 +551,10 @@
   function responsive() {
     const destination = requested;
     textures.clear();
-    if (turning) jump(destination, destination === page ? "none" : "push");
+    if (turning) {
+      const active = Boolean(reader.dataset.demonstration);
+      jump(destination, destination === page ? "none" : active ? "replace" : "push", active);
+    }
     else {
       stack(page);
       prepareNeighbors();

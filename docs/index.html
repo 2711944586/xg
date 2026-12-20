@@ -1,22 +1,22 @@
 <!doctype html>
-<html lang="zh-CN" data-edition="crimson-20">
+<html lang="zh-CN" data-edition="archive-20">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#39161c">
+  <meta name="theme-color" content="#32171d">
   <meta name="description" content="以讲话原文为主线的交互式经典研读书。">
   <title>百年回望，何以开新局｜经典研读</title>
   <link rel="icon" type="image/png" sizes="64x64" href="assets/edition-icon.png">
-  <link rel="stylesheet" href="reader.css?v=9">
-  <link rel="preload" href="assets/edition-serif.woff2?v=9" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/edition-sans.woff2?v=9" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/fuxing.webp" as="image">
-  <script defer src="book-content.js?v=9"></script>
-  <script defer src="book-pages.js?v=9"></script>
-  <script defer src="paper-texture.js?v=9"></script>
-  <script defer src="book-model.js?v=9"></script>
-  <script defer src="paper-gl.js?v=9"></script>
-  <script defer src="reader.js?v=8"></script>
+  <link rel="stylesheet" href="reader.css?v=10">
+  <link rel="preload" href="assets/edition-serif.woff2?v=10" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/edition-sans.woff2?v=10" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/centenary-square.webp" as="image">
+  <script defer src="book-content.js?v=10"></script>
+  <script defer src="book-pages.js?v=10"></script>
+  <script defer src="paper-texture.js?v=10"></script>
+  <script defer src="book-model.js?v=10"></script>
+  <script defer src="paper-gl.js?v=10"></script>
+  <script defer src="reader.js?v=10"></script>
 </head>
 <body>
   <main class="reader" id="reader">
@@ -27,6 +27,7 @@
         <div class="board board-left" aria-hidden="true"></div>
         <div class="board board-right" aria-hidden="true"></div>
         <div class="binding" aria-hidden="true"></div>
+        <div class="spine-title" aria-hidden="true">百年回望，何以开新局</div>
         <div class="fore-edge edge-left" aria-hidden="true"></div>
         <div class="fore-edge edge-right" aria-hidden="true"></div>
         <article class="spread" id="spread" aria-label="书页"></article>
@@ -45,11 +46,12 @@
       </div>
       <button type="button" id="fullscreen" aria-pressed="false">全屏</button>
     </nav>
+    <dialog id="toc" aria-labelledby="toc-title">
+      <header><h2 id="toc-title">目录</h2><form method="dialog"><button type="submit" aria-label="关闭目录">×</button></form></header>
+      <div id="toc-body"></div>
+      <p class="toc-shortcut"><kbd>D</kbd> 开始或退出 105 秒课堂演示</p>
+    </dialog>
   </main>
-  <dialog id="toc" aria-labelledby="toc-title">
-    <header><h2 id="toc-title">目录</h2><form method="dialog"><button type="submit" aria-label="关闭目录">×</button></form></header>
-    <div id="toc-body"></div>
-  </dialog>
   <noscript><p class="no-script">《百年回望，何以开新局》需要启用 JavaScript 才能翻阅。<a href="https://www.gov.cn/xinwen/2021-07/01/content_5621847.htm">阅读讲话原文</a></p></noscript>
 </body>
 </html>

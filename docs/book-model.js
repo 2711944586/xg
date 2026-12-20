@@ -57,7 +57,7 @@ window.BookModel = (() => {
   function depths(position, last, width) {
     const count = last - 1;
     const left = Math.max(0, Math.min(count, position - 1));
-    const unit = Math.max(.52, width * .00116);
+    const unit = Math.max(.59, width * .00139);
     return { left, right: count - left, unit };
   }
 
@@ -121,7 +121,7 @@ window.BookModel = (() => {
       const closedFront = position === 0 || hingedBoard < 0;
       const closedBack = position === last || hingedBoard > 0;
       const margin = width * .013;
-      const boardDepth = Math.max(4, width * .012);
+      const boardDepth = Math.max(4, width * .015);
       const ox = -margin, oy = -margin, farY = height + margin * 1.19;
       const cloth = [.357, .125, .165, .85];
       const bevel = [.46, .205, .206, .88];
@@ -140,7 +140,11 @@ window.BookModel = (() => {
         quad([inner, oy, boardTop], [tip, oy, boardTop], [tip, farY, boardTop], [inner, farY, boardTop], cloth, bevel);
         quad([tip, oy, boardTop], [tip, farY, boardTop], [edge, farY - rim, boardTop - rim], [edge, oy + rim, boardTop - rim], bevel);
         quad([edge, oy + rim, boardTop - rim], [edge, farY - rim, boardTop - rim], [edge, farY - rim, lower], [edge, oy + rim, lower], cloth);
-        quad([inner, farY, boardTop], [tip, farY, boardTop], [edge, farY - rim, lower], [inner, farY - rim, lower], darkCloth, cloth);
+        quad([inner, farY, boardTop], [tip, farY, boardTop], [edge, farY - rim, boardTop - rim],
+          [inner, farY - rim, boardTop - rim], bevel, cloth);
+        quad([inner, farY - rim, boardTop - rim], [edge, farY - rim, boardTop - rim],
+          [edge - side * rim * .5, farY - rim * 1.4, lower],
+          [inner, farY - rim * 1.4, lower], darkCloth, cloth);
         const end = width + side * (width - rim * 1.4);
         quad([inner, 0, boardTop + .14], [end, 0, boardTop + .14], [end, height + rim, boardTop + .14], [inner, height + rim, boardTop + .14], insetCloth);
 
@@ -152,18 +156,24 @@ window.BookModel = (() => {
           const light = [shade + .09, shade * .99, shade * .85, .18];
           const lateral = width + side * (width - .26 - .47 * Math.sin(layer * 2.5));
           const front = height - .45 + .4 * Math.cos(layer * 1.7);
-          const gutter = width + side * margin * .26;
-          quad([gutter, front, top], [lateral, front, top], [lateral, front, z], [gutter, front, z], paper, light);
+          const gutter = width + side * margin * .21;
+          const shoulder = width + side * margin * 2.65;
+          const dip = (layer + 1) / (layers + 1) * margin * .25;
+          const crease = [shade * .87, shade * .78, shade * .65, .18];
+          quad([gutter, front - dip * .35, top - dip], [shoulder, front, top],
+            [shoulder, front, z], [gutter, front - dip * .35, z - dip], crease, paper);
+          quad([shoulder, front, top], [lateral, front, top], [lateral, front, z],
+            [shoulder, front, z], paper, light);
           quad([lateral, .4, top], [lateral, front, top], [lateral, front, z], [lateral, .4, z], light, paper);
         }
       }
 
       const spineDepth = -boardDepth - (left + right) * unit * .61;
-      const bindingRadius = margin * (closedFront || closedBack ? .71 : 1.2);
-      const cap = [.62, .48, .325, .72];
-      for (let facet = 0; facet < 12; facet++) {
-        const a = facet / 12;
-        const b = (facet + 1) / 12;
+      const bindingRadius = margin * (closedFront || closedBack ? 1.32 : 1.55);
+      const cap = [.66, .46, .31, .72];
+      for (let facet = 0; facet < 18; facet++) {
+        const a = facet / 18;
+        const b = (facet + 1) / 18;
         const x = u => width + (u * 2 - 1) * bindingRadius;
         const z = u => spineDepth + boardDepth * Math.sin(u * Math.PI) * .68;
         const tone = .68 + .34 * Math.sin((a + .11) * Math.PI);

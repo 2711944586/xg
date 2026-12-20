@@ -54,6 +54,13 @@ def interact(browser):
     page.keyboard.press('ArrowRight')
     current(page,'argument')
 
+    bounds=page.locator('#edge-next').bounding_box()
+    page.mouse.move(bounds['x'] + bounds['width'] * .6, bounds['y'] + bounds['height'] * .1)
+    page.locator('#book.previewing').wait_for()
+    paper.wait_for(state='visible')
+    page.mouse.move(20, 100)
+    current(page,'argument')
+
     for _ in range(3):
         page.keyboard.press('ArrowRight')
     current(page,'foundations')
@@ -139,6 +146,32 @@ def interact(browser):
     mobile.close()
     print('Open, queued turns, drag cancel, reverse drag, TOC, full screen, resize, close and WebGL fallback passed.',flush=True)
 
+def classroom(browser):
+    page = browser.new_page(viewport={'width':1366,'height':768}, reduced_motion='reduce')
+    listen(page)
+    page.clock.install()
+    page.goto(url + '#closing', wait_until='networkidle')
+    page.keyboard.press('d')
+    current(page, 'cover')
+    for seconds, destination in [(3.57,'centenary'),(1.48,'argument'),(15,'achievements'),
+                                 (20,'spirit'),(15,'requirements'),(25,'textbook'),
+                                 (10,'closing'),(13.5,'back')]:
+        page.clock.fast_forward(round(seconds * 1000))
+        current(page, destination)
+    page.clock.fast_forward(1800)
+    assert page.locator('#reader').get_attribute('data-demonstration') is None
+    page.keyboard.press('d')
+    current(page, 'cover')
+    page.clock.fast_forward(3600)
+    current(page, 'centenary')
+    page.keyboard.press('Escape')
+    page.clock.fast_forward(120000)
+    current(page, 'centenary')
+    page.keyboard.press('ArrowRight')
+    current(page, 'argument')
+    page.close()
+    print('105-second classroom sequence, cancellation and free navigation passed.', flush=True)
+
 def capture_turns(browser):
     page = browser.new_page(viewport={'width': 1366, 'height': 768})
     listen(page)
@@ -185,12 +218,12 @@ with sync_playwright() as pw:
         page = browser.new_page(viewport={'width':width,'height':height}, reduced_motion='reduce', has_touch=width<500)
         listen(page)
         page.goto(url, wait_until='networkidle')
-        assert page.locator('html').get_attribute('data-edition') == 'crimson-20'
+        assert page.locator('html').get_attribute('data-edition') == 'archive-20'
         assert page.locator('#folio').inner_text() == '01 / 20'
         cover = page.locator('.cover-plate')
-        assert cover.locator('img').evaluate("img => img.decode().then(() => img.src.endsWith('/fuxing.webp'))")
+        assert cover.locator('img').evaluate("img => img.decode().then(() => img.src.endsWith('/centenary-square.webp'))")
         assert cover.locator('a[href*="creativecommons.org"]').count() == 1
-        assert page.locator('.cover-subtitle').bounding_box()['y'] + page.locator('.cover-subtitle').bounding_box()['height'] < cover.bounding_box()['y']
+        assert page.locator('.cover-subtitle').is_visible()
         ids = page.evaluate('EDITION.pages.map(page => page.id)')
         assert len(ids) == 20 and len(set(ids)) == 20 and 'references' not in ids
         layout = []
@@ -218,6 +251,11 @@ with sync_playwright() as pw:
             }""")
             if result[0] > width or (width > 920 and result[1] > height) or any(max(leaf) > 2 for leaf in result[2]):
                 layout.append((i+1,id,result))
+            if id == 'achievements' and width > 920:
+                left, right = [page.locator(f'.leaf-{side} .era-matrix tr').evaluate_all(
+                    'rows => rows.map(row => [row.getBoundingClientRect().top, row.getBoundingClientRect().height])'
+                ) for side in ('left', 'right')]
+                assert max(abs(a-b) for l, r in zip(left, right) for a, b in zip(l, r)) < 2, (left, right)
             if args.screenshots:
                 args.screenshots.mkdir(exist_ok=True,parents=True)
                 page.screenshot(path=args.screenshots/f'{width}-{i+1:02}.jpg',full_page=width<500, quality=91)
@@ -236,6 +274,7 @@ with sync_playwright() as pw:
         assert not layout, layout
         page.close()
     interact(browser)
+    classroom(browser)
     if args.screenshots:
         capture_turns(browser)
     assert not errors, sorted(errors)

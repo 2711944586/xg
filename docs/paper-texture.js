@@ -1,7 +1,7 @@
 "use strict";
 
 window.PaperTexture = (() => {
-  const [paper, cloth] = ["paper-grain.webp", "cloth-grain.webp?v=9"].map(path => {
+  const [paper, cloth] = ["paper-grain.webp", "cloth-grain.webp?v=10"].map(path => {
     const texture = new Image();
     texture.src = `assets/${path}`;
     return texture;
@@ -14,6 +14,7 @@ window.PaperTexture = (() => {
       ...[paper, cloth].map(texture => texture.decode().catch(() => {})),
       document.fonts.load('600 32px "Edition Serif"', "百年回望"),
       document.fonts.load('750 60px "Edition Serif"', "何以开新局"),
+      document.fonts.load('850 60px "Edition Serif"', "百年回望，何以开新局"),
       document.fonts.load('400 20px "Edition Sans"', "经典研读"),
       document.fonts.load('650 20px "Edition Sans"', "中国特色社会主义"),
     ]).catch(() => {}).then(async () => {
@@ -121,8 +122,8 @@ window.PaperTexture = (() => {
       const gutter = left ? width : 0;
       const light = ctx.createLinearGradient(gutter, 0, left ? 0 : width, 0);
       for (const [fraction, color] of [
-        [0, "#3c2c1d45"], [.0075, "#604a3225"], [.022, "#7d644315"],
-        [.056, left ? "#fff9e94a" : "#fff9e92b"], [.11, "#fff9e900"],
+        [0, "#4930224d"], [.0165, "#68483225"], [.033, "#9c7f5812"],
+        [.068, "#fff9e94a"], [.14, "#fff9e900"],
       ]) light.addColorStop(fraction, color);
       ctx.fillStyle = light;
       ctx.fillRect(0, 0, width, height);
