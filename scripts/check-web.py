@@ -94,7 +94,8 @@ def interact(browser):
     current(page,'centenary')
 
     page.locator('#contents').click()
-    assert page.locator('#toc a').count()==20
+    assert page.locator('#toc-body a').count()==20
+    assert page.get_by_role('link', name='图版出处与许可').is_visible()
     assert page.locator('#toc a[href="#requirements"]').is_visible()
     page.locator('#toc a[href="#leadership"]').click()
     current(page,'leadership')
@@ -221,9 +222,17 @@ with sync_playwright() as pw:
         assert page.locator('html').get_attribute('data-edition') == 'archive-20'
         assert page.locator('#folio').inner_text() == '01 / 20'
         cover = page.locator('.cover-plate')
-        assert cover.locator('img').evaluate("img => img.decode().then(() => img.src.endsWith('/centenary-square.webp'))")
-        assert cover.locator('a[href*="creativecommons.org"]').count() == 1
+        assert cover.locator('img').evaluate("img => img.decode().then(() => img.src.endsWith('/flag-raising-2021.webp'))")
+        assert cover.locator('figcaption').count() == 0
         assert page.locator('.cover-subtitle').is_visible()
+        cover_bounds = page.locator('.cover').bounding_box()
+        photo_bounds = cover.locator('img').bounding_box()
+        title_bounds = page.locator('.cover h1').bounding_box()
+        subtitle_bounds = page.locator('.cover-subtitle').bounding_box()
+        assert photo_bounds['height'] > cover_bounds['height'] * .33
+        assert title_bounds['y'] + title_bounds['height'] <= photo_bounds['y']
+        assert photo_bounds['y'] + photo_bounds['height'] <= subtitle_bounds['y']
+        assert subtitle_bounds['y'] + subtitle_bounds['height'] < cover_bounds['y'] + cover_bounds['height']
         ids = page.evaluate('EDITION.pages.map(page => page.id)')
         assert len(ids) == 20 and len(set(ids)) == 20 and 'references' not in ids
         layout = []
@@ -233,6 +242,7 @@ with sync_playwright() as pw:
             current(page,id)
             assert page.locator('#folio').inner_text()==f'{i+1:02} / 20'
             page_images = page.locator('#spread img').evaluate_all('items => items.map(img => img.src)')
+            assert page.locator('#spread .plate figcaption a').count() == 0
             assert len(page_images) == len(set(page_images))
             assert not images.intersection(page_images), (id, images.intersection(page_images))
             images.update(page_images)

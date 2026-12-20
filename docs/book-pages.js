@@ -1,7 +1,7 @@
 "use strict";
 
 window.BookLeaves = (() => {
-  const { title, photos, sources } = window.EDITION;
+  const { title, photos } = window.EDITION;
   const clusters = ["leadership", "people", "theory", "people", "security", "solidarity", "security", "solidarity", "leadership"];
 
   function element(tag, className, value) {
@@ -22,27 +22,9 @@ window.BookLeaves = (() => {
     return image;
   }
 
-  function captionFor(key, className) {
-    const [caption, source, , author, licenseId = "by-sa"] = photos[key];
-    const label = element("figcaption", className, caption);
-    label.dataset.source = source;
-    if (author) {
-      const origin = element("a", "", author);
-      origin.href = sources[source][2];
-      const license = element("a", "", licenseId === "by" ? "CC BY 4.0" : "CC BY-SA 4.0");
-      license.href = `https://creativecommons.org/licenses/${licenseId}/4.0/`;
-      for (const link of [origin, license]) {
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-      }
-      label.append(" · ", origin, " · ", license);
-    }
-    return label;
-  }
-
   function picture(key, variant = "") {
     const figure = element("figure", `plate ${variant}`);
-    figure.append(imageFor(key, "plate-image"), captionFor(key));
+    figure.append(imageFor(key, "plate-image"), element("figcaption", "", photos[key][0]));
     return figure;
   }
 
@@ -194,15 +176,14 @@ window.BookLeaves = (() => {
   function jacket(node, front) {
     if (front) {
       const artwork = element("figure", "cover-plate");
-      artwork.append(imageFor("centenary-square", "cover-art"), captionFor("centenary-square", "cover-credit"));
+      artwork.append(imageFor("flag-raising-2021", "cover-art"));
       const heading = element("h1");
       heading.append(element("span", "", "百年回望，"), element("span", "", "何以开新局"));
       const typography = element("div", "cover-type");
-      typography.append(element("p", "cover-date", "1921—2021"), heading);
-      const imprint = element("div", "cover-imprint");
-      imprint.append(element("p", "cover-series", "经典研读"),
-        element("p", "cover-subtitle", "习近平《在庆祝中国共产党成立100周年大会上的讲话》"));
-      node.append(artwork, typography, imprint);
+      typography.append(element("p", "cover-series", "经典研读"), heading);
+      const subtitle = element("p", "cover-subtitle");
+      subtitle.append("习近平《在庆祝中国共产党成立", element("span", "cover-anniversary", "100周年"), "大会上的讲话》");
+      node.append(typography, artwork, subtitle);
       return;
     }
     node.append(element("p", "back-title", title), element("p", "back-line", "以史为鉴，开创未来"));

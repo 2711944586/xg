@@ -315,7 +315,6 @@ ul {
   margin-bottom: 0.2em;
 }
 .folio-date,
-.cover-date,
 .number,
 .era-date {
   font-family: var(--numerals);
@@ -348,12 +347,6 @@ ul {
   line-height: 1.43;
   color: var(--muted);
   text-wrap: pretty;
-}
-.plate figcaption a,
-.cover-credit a {
-  color: inherit;
-  text-underline-offset: .16em;
-  white-space: nowrap;
 }
 .gallery.energy .plate img {
   aspect-ratio: 1.05;
@@ -1083,54 +1076,28 @@ ul {
   padding: 4.4cqw 5.4cqw;
 }
 .cover {
-  padding: 0;
-  gap: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 1.4cqw;
+  padding: 3.2cqw 3.8cqw;
   color: #e7cc9f;
 }
 .cover-plate {
-  position: absolute;
-  inset: 22% 0 0;
+  min-height: 0;
+  display: grid;
+  align-items: center;
 }
 .cover-art {
   width: 100%;
-  height: 87%;
+  height: 100%;
   min-height: 0;
   display: block;
-  object-fit: cover;
-}
-.cover-credit {
-  position: absolute;
-  bottom: 2.1%;
-  left: 9%;
-  right: 6%;
-  font-size: clamp(10px, .82cqw, 13px);
-  color: #e3c8ae;
-}
-.cover-type {
-  position: absolute;
-  top: 6.7%;
-  left: 9%;
-  right: 7%;
-}
-.cover-date {
-  color: #ccab7b;
-  font-size: clamp(16px, 1.65cqw, 27px);
-  letter-spacing: .09em;
-}
-.cover-imprint {
-  position: absolute;
-  left: 9%;
-  right: 6%;
-  bottom: 7.3%;
-  border-left: 1px solid #b68a62;
-  padding-left: .75em;
+  object-fit: contain;
 }
 .cover-series {
   display: inline-block;
-  line-height: 1.23;
-  font: 650 clamp(12px, 1.05cqw, 17px) var(--sans);
-  letter-spacing: .22em;
-  margin-bottom: .42em;
+  font: 650 clamp(15px, 1.15cqw, 19px)/1.23 var(--sans);
+  letter-spacing: .15em;
 }
 .cover h1 {
   font: 850 clamp(41px, 4.87cqw, 82px) / 1.11 var(--serif);
@@ -1144,9 +1111,14 @@ ul {
   white-space: nowrap;
 }
 .cover-subtitle {
-  font-size: clamp(12px, 1.19cqw, 19px);
+  font-size: clamp(15px, 1.38cqw, 22px);
   line-height: 1.46;
   color: #e9dec2;
+  text-wrap: balance;
+  line-break: strict;
+}
+.cover-anniversary {
+  white-space: nowrap;
 }
 .back {
   justify-content: flex-end;
@@ -1570,20 +1542,16 @@ ul {
     padding: 9.8cqw 10.5cqw;
   }
   .jacket.cover {
-    padding: 0;
-  }
-  .cover-credit {
-    font-size: clamp(10px, 2.85cqw, 14px);
+    height: 120cqw;
+    padding: 7cqw 7.6cqw;
+    gap: 3.5cqw;
   }
   .cover h1 {
     font-size: clamp(38px, 11.5cqw, 66px);
     margin-block: 3.2cqw 2.4cqw;
   }
-  .cover-series {
-    margin-bottom: .2em;
-  }
   .cover-subtitle {
-    font-size: clamp(13px, 4.2cqw, 23px);
+    font-size: clamp(15px, 4.2cqw, 23px);
   }
   .back {
     padding-bottom: 16cqw;
