@@ -78,17 +78,14 @@ window.BookModel = (() => {
       varying vec4 vMaterial;
       uniform vec2 uBuffer;
       uniform vec4 uTrim;
-      uniform bool uCut;
       void main() {
         vec2 p = gl_FragCoord.xy;
         vec2 viewPoint = vec2(p.x, uBuffer.y - p.y) / uBuffer * uTrim.xy;
         vec2 xy = viewPoint - uTrim.zz;
-        if (uCut && xy.x > 0.0 && xy.y > 0.0 && xy.x < (uTrim.x - 2.0*uTrim.z) && xy.y < uTrim.w) discard;
+        if (xy.x > 0.0 && xy.y > 0.0 && xy.x < (uTrim.x - 2.0*uTrim.z) && xy.y < uTrim.w) discard;
         float grain = fract(sin(dot(mod(p, 97.0), vec2(12.9898,78.233))) * 433.5453);
         float weave = .5 + .5 * sin(p.x * 2.6) * cos(p.y * 2.3);
-        float center = (uTrim.x - 2.0*uTrim.z) * .5;
-        float opacity = uCut ? 1.0 : 1.0 - smoothstep(.0, center * .026, abs(xy.x - center));
-        gl_FragColor = vec4(vMaterial.rgb * (1.0 + (mix(grain,weave,vMaterial.a) - .5) * .16), opacity);
+        gl_FragColor = vec4(vMaterial.rgb * (1.0 + (mix(grain,weave,vMaterial.a) - .5) * .11), 1.0);
       }
     `);
     const stream = gl.createBuffer();
@@ -126,10 +123,10 @@ window.BookModel = (() => {
       const margin = width * .013;
       const boardDepth = Math.max(4, width * .012);
       const ox = -margin, oy = -margin, farY = height + margin * 1.19;
-      const cloth = [.34, .117, .138, .85];
-      const bevel = [.47, .208, .195, .88];
-      const darkCloth = [.22, .064, .08, .9];
-      const insetCloth = [.44, .23, .18, .38];
+      const cloth = [.12, .245, .264, .85];
+      const bevel = [.19, .32, .33, .88];
+      const darkCloth = [.082, .16, .174, .9];
+      const insetCloth = [.52, .43, .31, .38];
 
       for (const side of [-1, 1]) {
         if ((closedFront && side < 0) || (closedBack && side > 0)) continue;
@@ -161,39 +158,30 @@ window.BookModel = (() => {
         }
       }
 
-      const spineDepth = -boardDepth - (left + right) * unit * .53;
+      const spineDepth = -boardDepth - (left + right) * unit * .61;
+      const bindingRadius = margin * (closedFront || closedBack ? .71 : 1.2);
+      const cap = [.62, .48, .325, .72];
       for (let facet = 0; facet < 12; facet++) {
         const a = facet / 12;
         const b = (facet + 1) / 12;
-        const x = u => width + (u * 2 - 1) * margin * (closedFront || closedBack ? .62 : 1.12);
-        const z = u => spineDepth + boardDepth * Math.sin(u * Math.PI);
-        const tone = .3 + .21 * Math.sin((a + .15) * Math.PI);
-        const fabric = [tone, tone * .40, tone * .42, .9];
-        quad([x(a), oy, z(a)], [x(b), oy, z(b)], [x(b), farY + 1, z(b)], [x(a), farY + 1, z(a)], fabric);
-        quad([x(a), farY + 1, z(a)], [x(b), farY + 1, z(b)], [x(b), farY + .75, spineDepth - 1], [x(a), farY + .75, spineDepth - 1], darkCloth, fabric);
-      }
-      const bodyCount = vertices.length / 7;
-      if (!closedFront && !closedBack) {
-        const radius = width * .026;
-        for (let facet = 0; facet < 18; facet++) {
-          const a = (facet - 9) / 9;
-          const b = (facet - 8) / 9;
-          const z = t => -radius * .31 * (1 - Math.abs(t)) ** 2;
-          const tone = t => {
-            const recess = (1 - Math.abs(t)) ** 3.5;
-            return [.916 - recess * .17, .884 - recess * .19, .806 - recess * .20, .08];
-          };
-          quad([width + radius * a, .55, z(a)], [width + radius * b, .55, z(b)],
-            [width + radius * b, height - .38, z(b)], [width + radius * a, height - .38, z(a)], tone(a), tone(b));
+        const x = u => width + (u * 2 - 1) * bindingRadius;
+        const z = u => spineDepth + boardDepth * Math.sin(u * Math.PI) * .68;
+        const tone = .68 + .34 * Math.sin((a + .11) * Math.PI);
+        const fabric = [.17 * tone, .295 * tone, .31 * tone, .9];
+        const tail = farY - margin * .65;
+        quad([x(a), oy, z(a)], [x(b), oy, z(b)], [x(b), tail, z(b)], [x(a), tail, z(a)], fabric);
+        for (const end of [oy, tail]) {
+          quad([x(a), end, z(a)], [x(b), end, z(b)], [x(b), end, spineDepth - 1], [x(a), end, spineDepth - 1], darkCloth, fabric);
+          if (!closedFront && !closedBack) {
+            const lip = end < 0 ? end + margin * .54 : end - margin * .54;
+            quad([x(a), lip, z(a) + .4], [x(b), lip, z(b) + .4],
+              [x(b), end, z(b) + .4], [x(a), end, z(a) + .4], cap, fabric);
+          }
         }
       }
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.DYNAMIC_DRAW);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      const cut = gl.getUniformLocation(renderer, "uCut");
-      gl.uniform1i(cut, 1);
-      gl.drawArrays(gl.TRIANGLES, 0, bodyCount);
-      gl.uniform1i(cut, 0);
-      gl.drawArrays(gl.TRIANGLES, bodyCount, vertices.length / 7 - bodyCount);
+      gl.drawArrays(gl.TRIANGLES, 0, vertices.length / 7);
       return true;
     }
 

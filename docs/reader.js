@@ -395,7 +395,7 @@
   window.addEventListener("pointerup", release);
   window.addEventListener("pointercancel", release);
   spread.addEventListener("click", event => {
-    if (performance.now() < suppressClick || !compact.matches || !event.target.closest(".jacket")) return;
+    if (performance.now() < suppressClick || !compact.matches || !event.target.closest(".jacket") || event.target.closest("a")) return;
     if (page === 0) move(1);
     if (page === lastPage) move(-1);
   });

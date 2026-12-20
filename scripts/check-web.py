@@ -185,8 +185,12 @@ with sync_playwright() as pw:
         page = browser.new_page(viewport={'width':width,'height':height}, reduced_motion='reduce', has_touch=width<500)
         listen(page)
         page.goto(url, wait_until='networkidle')
-        assert page.locator('html').get_attribute('data-edition') == 'bound-20'
+        assert page.locator('html').get_attribute('data-edition') == 'development-20'
         assert page.locator('#folio').inner_text() == '01 / 20'
+        cover = page.locator('.cover-plate')
+        assert cover.locator('img').evaluate("img => img.decode().then(() => img.src.endsWith('/fuxing.webp'))")
+        assert cover.locator('a[href*="creativecommons.org"]').count() == 1
+        assert page.locator('.cover-subtitle').bounding_box()['y'] + page.locator('.cover-subtitle').bounding_box()['height'] < cover.bounding_box()['y']
         ids = page.evaluate('EDITION.pages.map(page => page.id)')
         assert len(ids) == 20 and len(set(ids)) == 20 and 'references' not in ids
         layout = []

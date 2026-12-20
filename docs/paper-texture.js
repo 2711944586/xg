@@ -1,17 +1,17 @@
 "use strict";
 
 window.PaperTexture = (() => {
-  const grains = ["paper", "cloth"].map(name => {
-    const image = new Image();
-    image.src = `assets/${name}-grain.webp`;
-    return image;
+  const [paper, cloth] = ["paper-grain.webp", "cloth-grain.webp?v=8"].map(path => {
+    const texture = new Image();
+    texture.src = `assets/${path}`;
+    return texture;
   });
   let loading;
   let ready = false;
 
   function prepare() {
     if (!loading) loading = Promise.all([
-      ...grains.map(grain => grain.decode().catch(() => {})),
+      ...[paper, cloth].map(texture => texture.decode().catch(() => {})),
       document.fonts.load('600 32px "Edition Serif"', "百年回望"),
       document.fonts.load('750 60px "Edition Serif"', "何以开新局"),
       document.fonts.load('400 20px "Edition Sans"', "经典研读"),
@@ -32,21 +32,20 @@ window.PaperTexture = (() => {
     const ctx = canvas.getContext("2d", { alpha: false });
     ctx.scale(scale, scale);
     const jacket = element.classList.contains("jacket");
-    const grain = grains[jacket ? 1 : 0];
+    const grain = jacket ? cloth : paper;
     const { width, height } = bounds;
-    ctx.fillStyle = jacket ? "#662a2c" : "#f0eadc";
+    ctx.fillStyle = getComputedStyle(element).backgroundColor;
     ctx.fillRect(0, 0, width, height);
     if (grain.complete && grain.naturalWidth) {
-      ctx.fillStyle = ctx.createPattern(grain, "repeat");
+      const background = ctx.createPattern(grain, "repeat");
+      const left = element.classList.contains("leaf-left");
+      const textureScale = (jacket ? 540 : 720) / grain.naturalWidth;
+      const offsetX = jacket || left ? (width - textureScale * grain.naturalWidth) / 2 : 160;
+      const offsetY = jacket || left ? (height - textureScale * grain.naturalHeight) / 2 : 280;
+      background.setTransform(new DOMMatrix().translate(offsetX, offsetY).scale(textureScale));
+      ctx.fillStyle = background;
       ctx.fillRect(0, 0, width, height);
     }
-    const outer = element.classList.contains("leaf-left") ? width : 0;
-    const light = ctx.createLinearGradient(outer, 0, width - outer, 0);
-    light.addColorStop(0, jacket ? "#1d0c166b" : "#4c32212b");
-    light.addColorStop(.16, "transparent");
-    light.addColorStop(1, jacket ? "#30151b22" : "#53443812");
-    ctx.fillStyle = light;
-    ctx.fillRect(0, 0, width, height);
 
     const range = document.createRange();
     const tracked = new Map();
@@ -117,6 +116,17 @@ window.PaperTexture = (() => {
     }
 
     showElement(element);
+    if (!jacket) {
+      const left = element.classList.contains("leaf-left");
+      const gutter = left ? width : 0;
+      const light = ctx.createLinearGradient(gutter, 0, left ? 0 : width, 0);
+      for (const [fraction, color] of [
+        [0, "#3c2c1d45"], [.0075, "#604a3225"], [.022, "#7d644315"],
+        [.056, left ? "#fff9e94a" : "#fff9e92b"], [.11, "#fff9e900"],
+      ]) light.addColorStop(fraction, color);
+      ctx.fillStyle = light;
+      ctx.fillRect(0, 0, width, height);
+    }
     return canvas;
   }
 

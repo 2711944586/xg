@@ -1,7 +1,7 @@
 "use strict";
 
 window.BookLeaves = (() => {
-  const { title, photos } = window.EDITION;
+  const { title, photos, sources } = window.EDITION;
   const clusters = ["leadership", "people", "theory", "people", "security", "solidarity", "security", "solidarity", "leadership"];
 
   function element(tag, className, value) {
@@ -11,18 +11,38 @@ window.BookLeaves = (() => {
     return node;
   }
 
-  function picture(key, variant = "") {
-    const [caption, source, focus] = photos[key];
-    const figure = element("figure", `plate ${variant}`);
-    const image = element("img", "plate-image");
+  function imageFor(key, className) {
+    const [caption, , focus] = photos[key];
+    const image = element("img", className);
     image.style.objectPosition = focus;
     image.alt = caption;
     image.src = `assets/${key}.webp`;
     image.decoding = "async";
     image.draggable = false;
-    const label = element("figcaption", "", caption);
+    return image;
+  }
+
+  function captionFor(key, className) {
+    const [caption, source, , author] = photos[key];
+    const label = element("figcaption", className, caption);
     label.dataset.source = source;
-    figure.append(image, label);
+    if (author) {
+      const origin = element("a", "", author);
+      origin.href = sources[source][2];
+      const license = element("a", "", "CC BY-SA 4.0");
+      license.href = "https://creativecommons.org/licenses/by-sa/4.0/";
+      for (const link of [origin, license]) {
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+      }
+      label.append(" · ", origin, " · ", license);
+    }
+    return label;
+  }
+
+  function picture(key, variant = "") {
+    const figure = element("figure", `plate ${variant}`);
+    figure.append(imageFor(key, "plate-image"), captionFor(key));
     return figure;
   }
 
@@ -152,16 +172,14 @@ window.BookLeaves = (() => {
 
   function jacket(node, front) {
     if (front) {
-      const art = element("img", "cover-art");
-      art.src = "assets/cover-archive.webp";
-      art.alt = photos["cover-archive"][0];
-      art.draggable = false;
+      const artwork = element("figure", "cover-plate");
+      artwork.append(imageFor("fuxing", "cover-art"), captionFor("fuxing", "cover-credit"));
       const heading = element("h1");
       heading.append(element("span", "", "百年回望，"), element("span", "", "何以开新局"));
       const typography = element("div", "cover-type");
       typography.append(element("p", "cover-series", "经典研读"), heading,
         element("p", "cover-subtitle", "习近平《在庆祝中国共产党成立100周年大会上的讲话》"));
-      node.append(art, typography);
+      node.append(typography, artwork);
       return;
     }
     node.append(element("p", "back-title", title), element("p", "back-line", "从百年奋斗中理解新征程的条件与任务。"));
