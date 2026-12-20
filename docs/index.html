@@ -3,68 +3,48 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#1b1413">
-  <meta name="description" content="以习近平在庆祝中国共产党成立100周年大会上的讲话为文本，结合习概教材与现实案例的课堂汇报。">
-  <title>百年回望，何以开新局｜习概经典篇目汇报</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23862e2a'/%3E%3Cpath d='M6 9c5-1 8 0 10 2 2-2 5-3 10-2v14c-5-1-8 0-10 2-2-2-5-3-10-2zM16 11v14' fill='none' stroke='%23f6ede0' stroke-width='1.6'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="reader.css?v=4">
-  <link rel="preload" href="assets/report-serif.woff2?v=4" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/square.webp" as="image">
-  <script defer src="content.js?v=3"></script>
-  <script defer src="scenes.js?v=4"></script>
-  <script defer src="paper-texture.js?v=4"></script>
-  <script defer src="paper-gl.js?v=4"></script>
-  <script defer src="reader.js?v=4"></script>
+  <meta name="theme-color" content="#211b19">
+  <meta name="description" content="以讲话原文为主线的交互式经典研读书。">
+  <title>百年回望，何以开新局｜经典研读</title>
+  <link rel="stylesheet" href="reader.css?v=6">
+  <link rel="preload" href="assets/edition-serif.woff2" as="font" type="font/woff2" crossorigin>
+  <script defer src="edition.js?v=6"></script>
+  <script defer src="leaves.js?v=6"></script>
+  <script defer src="paper-texture.js?v=6"></script>
+  <script defer src="paper-gl.js?v=6"></script>
+  <script defer src="reader.js?v=6"></script>
 </head>
 <body>
-  <a class="skip" href="#reader">跳到正文</a>
-  <header class="top">
-    <a class="brand" href="#cover"><span class="brand-mark" aria-hidden="true">读</span><span>习概经典篇目</span></a>
-    <nav class="chapters" aria-label="章节"></nav>
-    <div class="tools">
-      <button type="button" data-dialog="downloads">材料下载</button>
-      <button type="button" id="fullscreen" aria-pressed="false">全屏<span aria-hidden="true"> ⛶</span></button>
-    </div>
-  </header>
-  <main id="reader" tabindex="-1">
-    <div class="book-stage">
-      <div class="shell">
-        <div id="book" class="book" aria-label="课堂演示">
-          <div class="binding" aria-hidden="true"><i></i><i></i></div>
-          <div class="page-stack stack-left" aria-hidden="true"></div>
-          <div class="page-stack stack-right" aria-hidden="true"></div>
-          <div id="spread" class="spread"></div>
-          <div id="cast-shadow" aria-hidden="true"></div>
-          <div id="curl" class="curl" aria-hidden="true" inert></div>
-          <canvas id="paper-renderer" class="paper-renderer" aria-hidden="true" hidden></canvas>
-          <div id="turn-edge" class="turn-edge" aria-hidden="true"></div>
-          <button type="button" class="corner corner-prev" data-turn="-1" aria-label="从左侧翻回上一页"></button>
-          <button type="button" class="corner corner-next" data-turn="1" aria-label="从右侧翻到下一页"></button>
-        </div>
+  <main class="reader" id="reader">
+    <div class="stage" id="stage">
+      <div class="book" id="book" data-state="front">
+        <div class="book-shadow" aria-hidden="true"></div>
+        <div class="board board-left" aria-hidden="true"></div>
+        <div class="board board-right" aria-hidden="true"></div>
+        <div class="binding" aria-hidden="true"></div>
+        <div class="fore-edge edge-left" aria-hidden="true"></div>
+        <div class="fore-edge edge-right" aria-hidden="true"></div>
+        <article class="spread" id="spread" aria-label="书页"></article>
+        <canvas class="turn-canvas" id="turn-shadow" aria-hidden="true" hidden></canvas>
+        <canvas class="turn-canvas" id="turn-paper" aria-hidden="true" hidden></canvas>
+        <button class="turn-edge turn-prev" id="edge-prev" type="button" aria-label="翻向上一页" tabindex="-1"></button>
+        <button class="turn-edge turn-next" id="edge-next" type="button" aria-label="翻向下一页" tabindex="-1"></button>
       </div>
     </div>
-    <div class="controls">
-      <div class="reader-nav">
-        <button type="button" data-dialog="contents" class="index-button"><span aria-hidden="true">☰</span> 目录</button>
-        <div id="milestones" class="milestones" aria-hidden="true"></div>
+    <nav class="controls" aria-label="阅读控制">
+      <button type="button" id="contents" aria-haspopup="dialog">目录</button>
+      <div class="pager">
+        <button type="button" class="arrow prev" id="previous" aria-label="上一页"></button>
+        <output id="folio" class="folio" aria-live="polite" aria-atomic="true">01 / 21</output>
+        <button type="button" class="arrow next" id="next" aria-label="下一页"></button>
       </div>
-      <div class="pagination">
-        <button type="button" data-turn="-1" aria-label="上一页">‹</button>
-        <button type="button" class="folio-button" data-dialog="contents" aria-label="跳到指定页"><output id="folio" aria-live="polite"></output></button>
-        <button type="button" data-turn="1" aria-label="下一页">›</button>
-      </div>
-      <div class="reader-meta">
-        <button type="button" id="play" aria-pressed="false" title="自动播放" aria-label="自动播放">▷</button>
-        <button type="button" data-dialog="settings" title="演示设置" aria-label="演示设置">⚙</button>
-        <button type="button" id="motion" aria-label="减少动态效果" title="减少动态效果" aria-pressed="false"><span aria-hidden="true">◌</span></button>
-      </div>
-    </div>
-    <progress id="progress" aria-label="翻阅进度"></progress>
+      <button type="button" id="fullscreen" aria-pressed="false">全屏</button>
+    </nav>
   </main>
-  <dialog id="panel" aria-labelledby="panel-title">
-    <div class="panel-head"><h2 id="panel-title"></h2><form method="dialog"><button type="submit" aria-label="关闭">×</button></form></div>
-    <div id="panel-content"></div>
+  <dialog id="toc" aria-labelledby="toc-title">
+    <header><h2 id="toc-title">目录</h2><form method="dialog"><button type="submit" aria-label="关闭目录">×</button></form></header>
+    <div id="toc-body"></div>
   </dialog>
-  <noscript><p class="fallback">启用 JavaScript 可翻阅演示。<a href="materials/百年回望何以开新局.pptx">下载 PPT</a> · <a href="materials/百年回望何以开新局讲稿.docx">下载讲稿</a></p></noscript>
+  <noscript><p class="no-script">《百年回望，何以开新局》需要启用 JavaScript 才能翻阅。<a href="https://www.gov.cn/xinwen/2021-07/01/content_5621847.htm">阅读讲话原文</a></p></noscript>
 </body>
 </html>

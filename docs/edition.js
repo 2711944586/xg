@@ -1,0 +1,227 @@
+"use strict";
+
+window.EDITION = (() => {
+  const text = (kind, value, label) => ({ kind, value, label });
+  const title = value => text("title", value);
+  const prose = (value, label) => text("prose", value, label);
+  const lead = value => text("lead", value);
+  const quote = (value, label = "讲话原文") => text("quote", value, label);
+  const photo = (key, variant) => ({ kind: "photo", key, variant });
+  const gallery = (keys, variant) => ({ kind: "gallery", keys, variant });
+  const entries = (kind, items, start) => ({ kind, items, start });
+  const leaf = (style, ...blocks) => ({ style, blocks });
+  const spread = (id, name, chapter, time, left, right) => ({ id, name, chapter, time, left, right });
+
+  const sources = {
+    speech: ["七一讲话全文", "习近平，2021年7月1日。新华社当日刊发。", "https://www.xinhuanet.com/politics/leaders/2021-07/01/c_1127615334.htm"],
+    speechGov: ["七一讲话全文复核本", "中国政府网，新华社同日通稿。", "https://www.gov.cn/xinwen/2021-07/01/content_5621847.htm"],
+    textbook: ["《习近平新时代中国特色社会主义思想概论》", "高等教育出版社、人民出版社，2023年版。章名据出版社目录。", "https://xuanshu.hep.com.cn/front/book/findBookDetails?bookId=64d518c9938b7cc2960f0bbe"],
+    resolution: ["党的百年奋斗重大成就和历史经验决议", "2021年11月11日通过。参看第一至第四部分。", "https://www.12371.cn/2021/11/16/ARTI1637053281483114.shtml"],
+    congress: ["党的二十大报告", "2022年10月16日。第三部分系统阐释中国式现代化。", "https://www.gov.cn/xinwen/2022-10/25/content_5721685.htm"],
+    culture: ["在文化传承发展座谈会上的讲话", "2023年6月2日。用于对读第二个结合。", "https://www.xinhuanet.com/politics/2023-08/31/c_1129837816.htm"],
+    poverty: ["新华社《出悬崖记》", "2020年5月13日。搬迁记录及王曦所摄影像。", "https://www.xinhuanet.com/politics/2020-05/13/c_1125980517.htm"],
+    school: ["新华社《从藤梯到楼梯》", "2026年9月5日。昭觉安置点教育走访及现场影像。", "https://www.xinhuanet.com/20260905/d44c550299344696a4e061ccac59a0c0/c.html"],
+    whitepaper: ["国务院新闻办《人类减贫的中国实践》", "2021年4月6日。全国数据的统计口径见白皮书。", "https://www.gov.cn/zhengce/2021-04/06/content_5597952.htm"],
+    hongqiao: ["虹桥联系点与盲童学校过街提示", "长宁区政府网站转载《解放日报》，2025年4月29日。", "https://www.shcn.gov.cn/col7404/20250430/1289148.html"],
+    hongqiaoWorks: ["长宁区无障碍环境建设答复", "第四部分‘市政配套’记录2022年2月前期改造。", "https://zwgk.shcn.gov.cn/xxgk/jtyxbz-jgwzdgz/2023/130/67404/b4c9a51537894de2bff1abc1475e96af.pdf#page=4"],
+    law: ["《中华人民共和国无障碍环境建设法》", "2023年6月28日通过。参看第二十三条。", "https://www.gov.cn/yaowen/liebiao/202306/content_6888910.htm"],
+    crossing: ["上海新型过街声音提示设备试点", "2023年报道。两幅现场图据澎湃新闻转载页面。", "https://m.thepaper.cn/newsDetail_forward_23167484"],
+    venue: ["中共一大会址与《共产党宣言》展品", "新华社，会址与译本为刘颖摄，室内陈设由中共一大纪念馆供图。", "https://www.xinhuanet.com/20240630/6dd2267b19204b60a9133aae79a64df8/c.html"],
+    founding: ["新华社《这一刻，新中国诞生》", "开国大典群众影像，新华社记者石少华摄。", "https://www.xinhuanet.com/politics/2019-09/02/c_1124952406.htm"],
+    gallery: ["新华社档案摄影展《硬核实力（上篇）》", "鞍钢、大庆、刘家峡、极地科考，摄影署名见各图。", "https://www.xinhuanet.com/expo/20241010/64613fb11db64281822c379af1499586/c.html"],
+    reform: ["中共十一届三中全会历史资料", "中国共产党新闻网，邓小平、陈云在会场。", "https://cpc.people.com.cn/GB/143527/147177/8851490.html"],
+    contract: ["新华网《小岗，与时代同行》", "契约资料照、小岗村稻收与课堂影像，2018年10月15日刊发。", "https://www.xinhuanet.com/politics/2018-10/15/c_1123560300.htm"],
+    plaza: ["庆祝大会天安门广场全景", "新华社2021年7月1日拼接照片。跨页采用同一照片的局部分片。", "https://www.xinhuanet.com/photo/2021-07/01/c_1127615905.htm"],
+    speechPhoto: ["天安门城楼发表讲话", "新华社记者李学仁摄。", "https://www.xinhuanet.com/photo/2021-07/01/c_1127614524_5.htm"],
+    youth: ["共青团员和少先队员代表献词", "2021年7月1日，新华社记者李尕摄。", "https://www.xinhuanet.com/photo/2021-07/01/c_1127615905_28.htm"],
+    geneva: ["日内瓦万国宫高级别会议", "2017年1月18日，习近平演讲。新华社记者饶爱民摄。", "https://www.xinhuanet.com/politics/2017-01/19/c_1120340049.htm"],
+  };
+
+  const photos = {
+    plaza: ["2021年7月1日，天安门广场庆祝大会全景", "plaza", "50% 55%"],
+    "plaza-left": ["庆祝大会全景，左半幅", "plaza", "50% 78%"],
+    "plaza-right": ["庆祝大会全景，右半幅", "plaza", "50% 78%"],
+    speech: ["庆祝大会现场，习近平在天安门城楼。李学仁摄", "speechPhoto", "50% 57%"],
+    archive: ["上海兴业路76号中共一大会址及室内陈设，今景", "venue", "50% 48%"],
+    manifesto: ["中共一大纪念馆展出的陈望道译《共产党宣言》首个中文全译本。刘颖摄", "venue", "50% 50%"],
+    founding: ["1949年10月1日，开国大典现场的群众。石少华摄", "founding", "50% 52%"],
+    anshan: ["1953年，鞍钢技术员在工地定中心线。王纯德摄", "gallery", "50% 48%"],
+    workers: ["20世纪60年代初，大庆油田工人破冰取水。新华社发", "gallery", "50% 52%"],
+    dam: ["刘家峡水电站施工人员作业。李介范摄", "gallery", "50% 50%"],
+    research: ["2019年，极地科考破冰船在南极圈内浮冰区航行。刘诗平摄", "gallery", "50% 55%"],
+    reform: ["1978年，邓小平和陈云在十一届三中全会会场", "reform", "50% 44%"],
+    contract: ["1978年小岗村“大包干”契约，资料照片。新华社发", "contract", "50% 50%"],
+    "rural-work": ["2018年，小岗村农民驾驶收割机收获水稻。刘军喜摄", "contract", "50% 52%"],
+    "rural-school": ["2018年，小岗学校学生上课。才扬摄", "contract", "50% 45%"],
+    "land-title": ["2015年，小岗村农民展示农村土地承包经营权证。刘军喜摄", "contract", "50% 53%"],
+    culture: ["2023年6月1日，中国国家版本馆考察。鞠鹏摄", "culture", "50% 54%"],
+    ladder: ["2020年5月13日，村民沿阿土列尔村悬崖钢梯下山。王曦摄", "poverty", "49% 50%"],
+    home: ["同日，某色达体夫妇在昭觉南坪社区新居阳台。王曦摄", "poverty", "50% 47%"],
+    "village-school": ["2026年9月，新华社走访昭觉安置点学校", "school", "52% 46%"],
+    geneva: ["2017年，日内瓦万国宫《共同构建人类命运共同体》演讲。饶爱民摄", "geneva", "50% 49%"],
+    crossing: ["虹桥路上海市盲童学校附近过街提示试点", "crossing", "50% 52%"],
+    "crossing-detail": ["报道中的过街提示试点现场", "crossing", "50% 50%"],
+    youth: ["2021年7月1日，共青团员和少先队员代表献词。李尕摄", "youth", "50% 49%"],
+  };
+
+  const requirements = [
+    "必须坚持中国共产党坚强领导",
+    "必须团结带领中国人民不断为美好生活而奋斗",
+    "必须继续推进马克思主义中国化",
+    "必须坚持和发展中国特色社会主义",
+    "必须加快国防和军队现代化",
+    "必须不断推动构建人类命运共同体",
+    "必须进行具有许多新的历史特点的伟大斗争",
+    "必须加强中华儿女大团结",
+    "必须不断推进党的建设新的伟大工程",
+  ];
+
+  const pages = [
+    spread("cover", "精装封面", "卷首", {}, null, leaf("cover")),
+    spread("centenary", "两个百年目标的交汇", "历史与主题", { history: 40 },
+      leaf("panorama intro", text("folio-date", "2021.07.01"), title("两个百年目标的交汇"),
+        photo("plaza-left", "panorama"), prose("北京天安门广场。讲话把建党百年放在两个奋斗目标的交接处。首个目标的完成是回顾的起点，也是讨论下一阶段任务的现实条件。")),
+      leaf("panorama continuation", text("small-heading", "从全面小康走向现代化强国"),
+        photo("plaza-right", "panorama"), entries("dates", [
+          ["第一个百年", "全面建成小康社会。讲话宣告历史性解决绝对贫困问题。"],
+          ["第二个百年", "以全面建成社会主义现代化强国为目标。讲话由此追问继续前进所需的条件。"],
+        ]))),
+    spread("argument", "讲话的思想结构", "历史与主题", { synthesis: 46 },
+      leaf("thesis", title("讲话的思想结构"), lead("实现中华民族伟大复兴"),
+        prose("这个主题为四个历史阶段提供共同的衡量尺度。成就写出了已经形成的条件，建党精神解释长期奋斗何以能够接续。"), photo("speech", "landscape")),
+      leaf("diagram", text("small-heading", "原文顺序与论证作用"), entries("map", [
+        ["历史起点", "民族危机与建党，交代复兴命题从何而来", "mission"],
+        ["四个成就", "比较阶段任务，辨认逐步形成的条件", "achievements"],
+        ["精神根源", "由历史事件转入长期奋斗的价值与品格", "spirit"],
+        ["九项要求", "以已有经验为依据，回答继续发展的条件", "requirements"],
+        ["未来展望", "统一议题、青年寄语与新征程落点", "closing"],
+      ]))),
+    spread("mission", "百年主题与初心使命", "历史与主题", { history: 48 },
+      leaf("archive", title("百年主题与初心使命"), photo("archive", "wide"),
+        prose("讲话从鸦片战争后的民族危机落笔，把救亡探索中的思想和组织问题连在一起。马克思列宁主义与中国工人运动相结合，构成其叙述中国共产党成立的关键线索。")),
+      leaf("archive", quote("为中国人民谋幸福、为中华民族谋复兴"),
+        entries("definitions", [
+          ["初心使命", "回答奋斗为了谁、指向哪里。人民幸福给复兴目标以具体的社会内容。"],
+          ["百年主题", "为回顾历史确立一条线索。在革命、建设与改革各自的条件下，复兴具有不同的阶段任务。"],
+        ]), photo("manifesto", "facsimile"))),
+    spread("achievements", "四个伟大成就", "历史与主题", { history: 76 },
+      leaf("chronicle", title("四个伟大成就"), entries("era", [
+        ["新民主主义革命", "建立中华人民共和国，实现民族独立、人民解放。讲话把这一步概括为根本社会条件。", "founding", "1921—1949"],
+        ["社会主义革命和建设", "确立社会主义基本制度，推进建设，形成根本政治前提和制度基础。", "anshan", "1949—1978"],
+      ])),
+      leaf("chronicle", text("small-heading", "阶段成就与它留下的条件"), entries("era", [
+        ["改革开放和社会主义现代化建设", "推动体制转变与开放，提供富有活力的体制保证和快速发展的物质条件。", "reform", "1978—2012"],
+        ["新时代中国特色社会主义", "推动制度完善和治理现代化，实现首个百年目标，明确后续战略安排。", "plaza", "2012年起"],
+      ]))),
+    spread("foundations", "从民族独立到制度奠基", "历史与主题", { history: 68 },
+      leaf("split", title("从民族独立到制度奠基"), photo("founding", "feature"),
+        prose("1949年，国家的建立改变了政治主体和社会秩序，为接下来的制度建设提供了国家框架。", "从革命胜利看")),
+      leaf("split", text("small-heading", "建设新国家的制度与条件"), photo("anshan", "feature"),
+        prose("到1956年，社会主义改造基本完成，社会主义基本制度在中国确立。鞍钢工地记录了同期工业建设，也使制度变迁与生产条件的变化可以并置观察。", "从建设任务看"))),
+    spread("reform-era", "改革开放与新时代", "历史与主题", { history: 68 },
+      leaf("documents", title("改革开放与新时代"), gallery(["reform", "contract"], "documents"),
+        prose("三中全会呈现党和国家工作重点的转移。小岗村契约记录基层生产安排的探索。两个档案各自回答改革如何在决策与实践层面发生。")),
+      leaf("split", text("small-heading", "发展条件改变之后"), photo("research", "feature"),
+        prose("改革开放阶段积累的发展条件，使治理现代化、高质量发展等任务有了新的起点。讲话以更完整的制度保证、物质基础和精神力量概括新时代的历史性变化。"))),
+    spread("spirit", "伟大建党精神", "理论细读", { theory: 75 },
+      leaf("quotation spirit", title("伟大建党精神"), quote("坚持真理、坚守理想，\n践行初心、担当使命，\n不怕牺牲、英勇斗争，\n对党忠诚、不负人民"),
+        photo("manifesto", "facsimile")),
+      leaf("diagram", text("small-heading", "精神之源与长期实践"), entries("definitions", [
+        ["思想与信念", "理论指导与政治理想在建党叙述中相连。"],
+        ["目标与责任", "初心回答为何奋斗，使命把目标转为可承担的责任。"],
+        ["行动与品格", "在困难处境中仍能坚持，才会形成可传承的实践品格。"],
+        ["忠诚与人民立场", "政治忠诚与不负人民共同构成对行动的要求。"],
+      ]), prose("讲话随后写精神谱系在长期奋斗中形成。先辨认精神之源，再理解其在不同时期怎样发展，才能读懂这一段的位置。"))),
+    spread("requirements", "由历史经验进入新征程", "理论细读", { theory: 65 },
+      leaf("index-leaf", title("由历史经验进入新征程"), lead("九项要求依原文顺序摘录"), entries("numbered", requirements.slice(0, 5), 1)),
+      leaf("index-leaf", text("small-heading", "以史为鉴、开创未来"), entries("numbered", requirements.slice(5), 6),
+        prose("研读索引｜领导与自我建设（1、9）、人民与发展（2、4）、理论创新（3）、安全与风险（5、7）、国际关系与团结（6、8）。此组读由本书编排。"))),
+    spread("leadership", "领导力量与自我革命", "理论细读", { theory: 70 },
+      leaf("thesis", title("领导力量与自我革命"), lead("第一项与第九项对读"),
+        prose("第一项从革命以来的历史说明领导力量如何形成，把坚持党的领导落实到完善领导方式以及科学、民主、依法执政。"),
+        prose("第九项讨论长期执政中的组织建设。政治建设、组织体系、干部队伍与廉政建设关系到领导能力能否持续。")),
+      leaf("diagram", text("small-heading", "长期执政对组织提出的要求"), entries("flow", [
+        ["统筹与协调", "方向与任务需要组织能力落实"],
+        ["风险与考验", "外部形势变化与内部作风、腐败问题都可能削弱能力"],
+        ["组织建设与纠偏", "政治建设、全面从严治党与监督保持组织的自我更新"],
+      ]), prose("原文以领导作首项、以党建作末项。这样的首尾关系把领导作用与保持这种能力的自身条件放在同一框架里。"))),
+    spread("people", "人民立场", "理论细读", { theory: 66 },
+      leaf("split", title("人民立场"), quote("人民是历史的创造者，是真正的英雄。"),
+        photo("workers", "ribbon"), prose("讲话在回顾段把成就归于人民共同奋斗。第二项继续讨论依靠谁、为了谁，并将参与与生活改善纳入新的发展要求。")),
+      leaf("archive", gallery(["rural-work", "rural-school"], "stacked"), entries("definitions", [
+        ["人民主体与参与", "首创精神、群众路线和全过程人民民主关乎人民如何参与形成与落实决策。"],
+        ["人民利益与生活", "公平正义、共同富裕和人的全面发展关乎发展的目标与结果。"],
+      ]))),
+    spread("theory", "理论创新与“两个结合”", "理论细读", { theory: 76 },
+      leaf("thesis", title("理论创新与“两个结合”"),
+        prose("第三项提出马克思主义中国化。基本原理提供认识和分析的立场、观点、方法。现实条件和实践问题决定理论怎样取得具体形态。"),
+        photo("culture", "wide"), prose("版本馆影像摄于2023年。该年的文化座谈会讲话可以作为后续阐释，与2021年文本分开读。")),
+      leaf("diagram", text("small-heading", "第三项要求的关系图"), entries("branches", [
+        ["基本原理 × 中国具体实际", "针对具体历史条件、社会矛盾与实践任务，形成能够解释和指导实践的判断。"],
+        ["基本原理 × 中华优秀传统文化", "在思想观念、价值资源和表达方式中寻找契合，经过创造性转化参与理论发展。"],
+        ["理论 ←→ 实践", "新判断在实践中接受检验，变化了的条件又会提出新问题。"],
+      ]))),
+    spread("road", "道路选择与发展逻辑", "理论细读", { theory: 70 },
+      leaf("quotation", title("道路选择与发展逻辑"), quote("走自己的路，是党的全部理论和实践立足点"),
+        prose("第四项把道路称为长期实践的根本成就。讲话在同一段提出深化改革、推动高质量发展、改善民生等任务。道路确立发展的方向，制度规定如何组织实践，具体政策的效果要从发展和人民生活的变化中检验。")),
+      leaf("comparison", photo("land-title", "wide"), entries("dates", [
+        ["2021年｜七一讲话", "提出中国式现代化新道路，把文明协调发展与坚持和发展中国特色社会主义相联系。"],
+        ["2022年｜二十大报告", "系统阐释中国式现代化的中国特色与本质要求。课程教材第二章据此展开。"],
+      ]))),
+    spread("security", "发展、安全与风险应对", "理论细读", { theory: 59 },
+      leaf("split", title("发展、安全与风险应对"), photo("dam", "feature"),
+        prose("水电建设档案提供理解发展条件的实物背景。统筹发展与安全的论述在讲话第七项，其含义须回到原文辨认。")),
+      leaf("diagram", entries("definitions", [
+        ["第五项｜国防和军队现代化", "着重于国家主权、安全和发展利益的国防保障。"],
+        ["第七项｜应对新的风险挑战", "范围更广，涉及国内发展条件变化、国际环境与总体国家安全观。"],
+        ["统筹的含义", "发展为安全保障提供资源与能力，风险失控又会改变发展的条件。决策需要同时判断发展的收益、风险及其可承受程度。"],
+      ]))),
+    spread("solidarity", "国际关系与团结力量", "理论细读", { theory: 59 },
+      leaf("thesis", title("国际关系与团结力量"), lead("共同发展、国内团结与国家统一"),
+        prose("第六项面向国际社会，把和平发展与合作、共同发展联系起来。第八项着眼海内外中华儿女，以统一战线汇聚力量，重点在一致性与多样性的关系。"),
+        photo("geneva", "portrait")),
+      leaf("diagram", entries("flow", [
+        ["国际关系｜第六项", "以独立自主的和平外交政策为立场，讨论中国与世界的关系。"],
+        ["团结共识｜第八项", "在不同群体之间寻求共同目标，始终承认参与主体的多样性。"],
+        ["港澳与祖国统一｜九项之后", "港澳段落讨论‘一国两制’方针的贯彻与长期繁荣稳定。台湾段落讨论祖国完全统一与和平统一进程。"],
+      ]))),
+    spread("textbook", "原文与课程教材对读", "教材与案例", { synthesis: 76 },
+      leaf("reference-map", title("原文与课程教材对读"), lead("高等教育出版社、人民出版社，2023年版"), entries("matrix", [
+        ["领导与党建｜第1、9项", "第三章‘坚持党的全面领导’、第十七章‘全面从严治党’", "由领导地位读到领导能力的组织条件。"],
+        ["人民立场｜第2项", "第四章‘坚持以人民为中心’、第八章‘发展全过程人民民主’", "分别理解发展的价值目标与参与过程。"],
+      ])),
+      leaf("reference-map", text("small-heading", "从课本概念回到段落位置"), entries("matrix", [
+        ["理论创新｜第3项", "导论与第十章‘建设社会主义文化强国’", "用马克思主义中国化时代化与文化资源对读两个结合。"],
+        ["道路与发展｜第4项", "第一章‘新时代坚持和发展中国特色社会主义’与第二章‘以中国式现代化全面推进中华民族伟大复兴’", "区分2021年讲话概括的历史成就与后续文献系统展开的理论。"],
+        ["安全、国防与国际｜第5、6、7项", "第十三、十四、十六章", "对照安全范围、国防保障和对外关系，避免混读。"],
+      ]))),
+    spread("poverty", "昭觉搬迁与公共服务可达性", "教材与案例", { cases: 60 },
+      leaf("documents", title("昭觉搬迁与公共服务可达性"), gallery(["ladder", "home"], "documents"),
+        prose("新华社报道，2020年5月，阿土列尔村84户建档立卡贫困户、344人搬进昭觉县城的安置点。山地交通使就学、就医和出村务工付出较高成本。")),
+      leaf("split", photo("village-school", "wide"), entries("definitions", [
+        ["可观察的变化", "安置改变了住户与服务设施的距离。新华社2026年走访称，昭觉安置点共有13所学校，包括幼儿园和特殊教育学校。"],
+        ["尚需跟踪", "学校数量说明供给条件。就学体验、通勤、稳定就业与家庭开支需要其他资料，不能从村级个案外推全国成效。"],
+      ]))),
+    spread("participation", "过街提示中的公众参与", "教材与案例", { cases: 60 },
+      leaf("documents", title("过街提示中的公众参与"), gallery(["crossing", "crossing-detail"], "documents"),
+        prose("长宁区资料记载，2022年2月，盲童学校周边已设带蜂鸣器的行人信号灯。同年11月，老师在立法征询中仍反映盲道设计与通行困难，并建议完善过街提示。")),
+      leaf("diagram", entries("flow", [
+        ["意见进入立法征询", "老师从日常使用出发，提出过街音响、盲文提示等建议。"],
+        ["现场试点与反馈", "2023年3月启动定向声音试点，交警根据师生体验调整绿灯提示音和投射区域。"],
+        ["法律确立安装要求", "同年6月通过的无障碍环境建设法第二十三条，要求指定区域按标准安装过街音响。"],
+      ]), prose("立法征询与试点改进是两条参与路径。试点早于法律通过。能否独立通行、报修是否及时，仍待持续观察。"))),
+    spread("closing", "以历史打开新征程", "结语与资料", { synthesis: 58, youth: 60 },
+      leaf("thesis", title("以历史打开新征程"), lead("百年回望，何以开新局"),
+        prose("回望给出判断未来的依据。四个成就说明已经具备什么条件，建党精神说明这些条件由怎样的价值与实践积累而来。九项要求把历史判断转成继续行动所需的条件。"),
+        prose("把人民立场放到现实中检验，需要同时观察制度如何听取意见、服务条件改变后人们能否用得上。两个案例分别提供了这两种观察的起点。")),
+      leaf("split", photo("youth", "wide"), quote("未来属于青年，希望寄予青年。"),
+        prose("研读讨论｜从讲话中选一条面向未来的要求。它依据哪一段历史经验？找出一个可以追踪的现实变化，再说明还需要什么证据。"))),
+    spread("references", "原文与参考文献", "结语与资料", {},
+      leaf("bibliography", title("原文与参考文献"), entries("references", ["speech", "speechGov", "textbook", "resolution", "congress", "culture", "poverty", "school", "whitepaper", "hongqiaoWorks", "law"])),
+      leaf("bibliography", text("small-heading", "影像档案与现场记录"), entries("references", ["venue", "founding", "gallery", "reform", "contract", "plaza", "speechPhoto", "youth", "geneva", "hongqiao", "crossing"]),
+        prose("网页中的关系图、时序与概念辨析为研读编排。图像据刊载页面标注来源，裁切仅用于排版。"))),
+    spread("back", "精装封底", "结语与资料", {}, leaf("back"), null),
+  ];
+
+  return { title: "百年回望，何以开新局", sources, photos, pages };
+})();

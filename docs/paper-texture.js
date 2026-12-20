@@ -1,96 +1,103 @@
-
 "use strict";
 
-window.rasterizePaper = function(element, width, height) {
-  const canvas = document.createElement("canvas");
-  const scale = Math.min(2, Math.max(1.4, devicePixelRatio));
-  canvas.width = Math.round(width * scale);
-  canvas.height = Math.round(height * scale);
-  const ctx = canvas.getContext("2d", { alpha: false });
-  ctx.scale(scale, scale);
-  const bounds = element.getBoundingClientRect();
-  ctx.fillStyle = "#f2eadd";
-  ctx.fillRect(0, 0, width, height);
+window.PaperTexture = (() => {
+  const grains = ["paper", "cloth"].map(name => {
+    const image = new Image();
+    image.src = `assets/${name}-grain.webp`;
+    return image;
+  });
 
-  function rect(node) {
-    const box = node.getBoundingClientRect();
-    return { x: box.x - bounds.x, y: box.y - bounds.y, w: box.width, h: box.height };
-  }
+  function rasterize(element) {
+    const canvas = document.createElement("canvas");
+    const bounds = element.getBoundingClientRect();
+    const scale = Math.min(1.75, Math.max(1.2, devicePixelRatio));
+    canvas.width = Math.ceil(bounds.width * scale);
+    canvas.height = Math.ceil(bounds.height * scale);
+    const ctx = canvas.getContext("2d", { alpha: false });
+    ctx.scale(scale, scale);
+    const jacket = element.classList.contains("jacket");
+    const grain = grains[jacket ? 1 : 0];
+    const { width, height } = bounds;
+    ctx.fillStyle = jacket ? "#662a2c" : "#f0eadc";
+    ctx.fillRect(0, 0, width, height);
+    if (grain.complete && grain.naturalWidth) {
+      ctx.fillStyle = ctx.createPattern(grain, "repeat");
+      ctx.fillRect(0, 0, width, height);
+    }
+    const outer = element.classList.contains("leaf-left") ? width : 0;
+    const light = ctx.createLinearGradient(outer, 0, width - outer, 0);
+    light.addColorStop(0, jacket ? "#1d0c166b" : "#4c32212b");
+    light.addColorStop(.16, "transparent");
+    light.addColorStop(1, jacket ? "#30151b22" : "#53443812");
+    ctx.fillStyle = light;
+    ctx.fillRect(0, 0, width, height);
 
-  function photo(node, box, style) {
-    if (!node.complete || !node.naturalWidth || !box.w || !box.h) return;
-    const ratio = style.objectFit === "contain"
-      ? Math.min(box.w / node.naturalWidth, box.h / node.naturalHeight)
-      : Math.max(box.w / node.naturalWidth, box.h / node.naturalHeight);
-    const [left, top] = style.objectPosition.split(" ").map(value => parseFloat(value) / 100);
-    const w = ratio * node.naturalWidth;
-    const h = ratio * node.naturalHeight;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(box.x, box.y, box.w, box.h);
-    ctx.clip();
-    ctx.drawImage(node, box.x + (box.w - w) * left, box.y + (box.h - h) * top, w, h);
-    ctx.restore();
-  }
-
-  function text(textNode, style) {
-    const value = textNode.nodeValue;
-    if (!value.trim()) return;
-    ctx.font = style.fontWeight + " " + style.fontSize + " " + style.fontFamily;
-    ctx.fillStyle = style.color;
-    ctx.textBaseline = "alphabetic";
-    const sample = ctx.measureText("国Ag");
-    const baseline = ((sample.fontBoundingBoxAscent || 0) - (sample.fontBoundingBoxDescent || 0)) / 2;
     const range = document.createRange();
-    for (let start = 0; start < value.length;) {
-      const char = String.fromCodePoint(value.codePointAt(start));
-      range.setStart(textNode, start);
-      start += char.length;
-      if (!char.trim()) continue;
-      range.setEnd(textNode, start);
-      const box = range.getBoundingClientRect();
-      if (box.width) ctx.fillText(char, box.x - bounds.x, box.y - bounds.y + box.height / 2 + baseline);
-    }
-  }
-
-  function paint(node) {
-    const style = getComputedStyle(node);
-    if (style.display === "none" || style.visibility === "hidden") return;
-    const box = rect(node);
-    if (style.backgroundColor !== "rgba(0, 0, 0, 0)" && style.backgroundColor !== "transparent") {
-      ctx.fillStyle = style.backgroundColor;
-      ctx.fillRect(box.x, box.y, box.w, box.h);
-    }
-    if (node.classList.contains("leaf") && style.backgroundImage.startsWith("radial-gradient")) {
-      const colors = style.backgroundImage.match(/rgba?\([^)]+\)/g);
-      if (colors?.length) {
-        const gradient = ctx.createRadialGradient(box.w * .2, box.y, 0, box.w * .3, box.y + box.h * .24, box.w * 1.35);
-        colors.forEach((color, index) => gradient.addColorStop(index / Math.max(1, colors.length - 1), color));
-        ctx.fillStyle = gradient;
-        ctx.fillRect(box.x, box.y, box.w, box.h);
+    const tracked = new Map();
+    function showText(node, style) {
+      const text = node.nodeValue;
+      if (!text.trim()) return;
+      const font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      ctx.font = font;
+      ctx.fillStyle = style.color;
+      ctx.textBaseline = "alphabetic";
+      if (!tracked.has(font)) {
+        const metric = ctx.measureText("国Ay");
+        tracked.set(font, (metric.fontBoundingBoxAscent - metric.fontBoundingBoxDescent) / 2 || parseFloat(style.fontSize) * .33);
+      }
+      for (let offset = 0; offset < text.length;) {
+        range.setStart(node, offset);
+        const char = String.fromCodePoint(text.codePointAt(offset));
+        offset += char.length;
+        if (!char.trim()) continue;
+        range.setEnd(node, offset);
+        const rect = range.getBoundingClientRect();
+        if (!rect.width || !rect.height) continue;
+        const x = rect.left - bounds.left;
+        const y = rect.top - bounds.top + rect.height / 2;
+        ctx.fillText(char, x, y + tracked.get(font));
+        if (style.textDecorationLine.includes("underline")) ctx.fillRect(x, y + rect.height * .47, rect.width, .7);
       }
     }
-    const line = parseFloat(style.borderTopWidth);
-    if (line) {
-      ctx.fillStyle = style.borderTopColor;
-      ctx.fillRect(box.x, box.y, box.w, line);
+
+    function showImage(node, style, x, y, w, h) {
+      if (!node.complete || !node.naturalWidth || !w || !h) return;
+      const fit = style.objectFit === "contain" ? Math.min : Math.max;
+      const ratio = fit(w / node.naturalWidth, h / node.naturalHeight);
+      const [left, top] = style.objectPosition.split(" ").map(value => parseFloat(value) / 100);
+      const iw = node.naturalWidth * ratio;
+      const ih = node.naturalHeight * ratio;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x, y, w, h);
+      ctx.clip();
+      ctx.drawImage(node, x + (w - iw) * left, y + (h - ih) * top, iw, ih);
+      ctx.restore();
     }
-    if (node.tagName === "IMG") photo(node, box, style);
-    for (const child of node.childNodes) {
-      if (child.nodeType === Node.ELEMENT_NODE) paint(child);
-      else if (child.nodeType === Node.TEXT_NODE) text(child, style);
+
+    function showElement(node) {
+      const style = getComputedStyle(node);
+      const box = node.getBoundingClientRect();
+      if (style.visibility === "hidden" || style.display === "none" || (box.width <= 1 && box.height <= 1)) return;
+      const x = box.x - bounds.x, y = box.y - bounds.y, w = box.width, h = box.height;
+      if (["Top", "Right", "Bottom", "Left"].some(side => parseFloat(style[`border${side}Width`]))) {
+        for (const [side, dx, dy, horizontal] of [["Top", 0, 0, true], ["Right", w, 0, false], ["Bottom", 0, h, true], ["Left", 0, 0, false]]) {
+          const weight = parseFloat(style[`border${side}Width`]);
+          if (!weight) continue;
+          ctx.fillStyle = style[`border${side}Color`];
+          ctx.fillRect(x + dx - (dx ? weight : 0), y + dy - (dy ? weight : 0), horizontal ? w : weight, horizontal ? weight : h);
+        }
+      }
+      if (node instanceof HTMLImageElement) showImage(node, style, x, y, w, h);
+      for (const child of node.childNodes) {
+        if (child.nodeType === Node.TEXT_NODE) showText(child, style);
+        if (child.nodeType === Node.ELEMENT_NODE) showElement(child);
+      }
     }
-    if (node.classList.contains("photo-frame") && node.closest(".board-front")) {
-      const tint = ctx.createLinearGradient(0, box.y + box.h, 0, box.y);
-      tint.addColorStop(.01, "#251118");
-      tint.addColorStop(.28, "#351a1ef2");
-      tint.addColorStop(.64, "#391d223c");
-      tint.addColorStop(.83, "#391d2200");
-      ctx.fillStyle = tint;
-      ctx.fillRect(box.x, box.y, box.w, box.h);
-    }
+
+    showElement(element);
+    return canvas;
   }
 
-  paint(element);
-  return canvas;
-};
+  return { rasterize };
+})();

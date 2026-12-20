@@ -21,7 +21,6 @@ from pptx.util import Inches, Pt
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "docs"
-OUTPUT = SITE / "materials"
 REPORT = json.loads((SITE / "content.js").read_text(encoding="utf-8").split("=", 1)[1].strip().removesuffix(";"))
 PAGES = REPORT["pages"]
 PHOTOS = REPORT["photos"]
@@ -207,7 +206,7 @@ def make_ppt():
         if notes:
             parts = [f"建议用时 {page['time']}"] + page["talk"]
             notes.text = "\n\n".join(parts)
-    deck.save(OUTPUT / "百年回望何以开新局.pptx")
+    deck.save(ROOT / "百年回望何以开新局.pptx")
 
 
 def font_style(style, name, size, *, color=INK, bold=False):
@@ -298,10 +297,9 @@ def make_doc():
         para = doc.add_paragraph()
         para.add_run(question).bold = True
         para.add_run(answer)
-    doc.save(OUTPUT / "百年回望何以开新局讲稿.docx")
+    doc.save(ROOT / "百年回望何以开新局讲稿.docx")
 
 
 if __name__ == "__main__":
-    OUTPUT.mkdir(parents=True, exist_ok=True)
     make_ppt()
     make_doc()

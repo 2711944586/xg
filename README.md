@@ -1,17 +1,26 @@
 # 百年回望，何以开新局
 
-《习近平新时代中国特色社会主义思想概论》经典篇目汇报。以习近平《在庆祝中国共产党成立100周年大会上的讲话》为核心文本，从党的百年奋斗读向新的征程，结合习概教材分析凉山搬迁、虹桥基层立法和东北大学学生可参与的社会实践。
+《习近平新时代中国特色社会主义思想概论》经典篇目研读。网页以习近平2021年7月1日讲话为主线，从两个百年目标的交汇，读到四个伟大成就、伟大建党精神和九项要求，再联系教材与两则案例。
 
-- [在线翻页演示](https://2711944586.github.io/xg/)
-- [PowerPoint](docs/materials/百年回望何以开新局.pptx)
-- [Word 逐页讲稿](docs/materials/百年回望何以开新局讲稿.docx)
+## 本地成品
 
-20 页汇报从讲话的历史回顾展开，用习概教材分析昭觉搬迁安置和上海无障碍立法，再联系东北大学的校园调查与专业实践。网页另有扉页、目录和封底，共 23 个画面。
+在项目根目录双击文件即可打开。
 
-本地可在仓库根目录运行 `python -m http.server 8000 --directory docs`，然后访问 `http://localhost:8000`。也可直接打开 `docs/index.html`。GitHub Pages 从 `main` 分支的 `/docs` 发布。
+- [PowerPoint 演示](百年回望何以开新局.pptx)（原课堂汇报版，20 页，含演讲者备注）
+- [Word 逐页讲稿](百年回望何以开新局讲稿.docx)（对应原课堂汇报版 PPT，附课堂追问）
 
-点击或拖动页角、按左右方向键或触屏横滑均可翻页。点击页码可跳转，点击正文照片可放大。演示设置可调整翻页速度、自动播放间隔和动效，也可打开大字阅读。全屏闲置后会隐藏控制栏，移动鼠标或按键即可唤出。
+## 网页演示
 
-网页、PPT 和讲稿共用 `docs/content.js` 的页序，网页投影文案和附加书页在 `docs/scenes.js`。`paper-texture.js` 将可编辑的 HTML 版面绘制成双面纹理，桌面翻页由 `paper-gl.js` 渲染曲面。正文静止时由浏览器排版；移动端和无 WebGL 环境使用 CSS 分段曲面。文献与图片出处可在 `docs/content.js` 中核对。
+双击 [`docs/index.html`](docs/index.html) 可以直接阅读。课堂投影可在项目根目录运行 `python -m http.server 8000 --directory docs`，然后打开 `http://localhost:8000`，以便浏览器允许将本地图像载入 WebGL 翻页纹理。
 
-如需重新生成 PPT 和讲稿，安装 `python-pptx`、`python-docx` 和 `Pillow`，运行 `python scripts/build_materials.py`。
+网页共 21 个画面。点击封面、纸页边缘或用左右方向键翻阅，桌面端也可拖拽纸页外角，窄屏端可横滑。目录可跳转到任意画面，全屏时控制栏会在闲置后隐藏。浏览器关闭 WebGL 或系统设为减少动态效果时，自动切换为直接换页。
+
+正文讲解按 20 分钟编排。原文细读、历史分析、理论联系、现实案例和青年思考分别约占 45%、25%、15%、10%、5%。封面、参考文献和封底不计入讲解时间。
+
+[在线地址](https://2711944586.github.io/xg/)由 GitHub Pages 从 `main` 分支的 `/docs` 发布。网页用相对路径加载本地图像、字体、脚本和样式。
+
+## 源文件与更新
+
+- `docs/edition.js` 保存网页研读内容、画面编排、讲解时间及图文来源。`docs/leaves.js` 与 `docs/reader.css` 负责版式、书体和响应式阅读，图片及字体在 `docs/assets/`。
+- `docs/reader.js` 管理翻页状态、目录、键盘与触屏操作。`docs/paper-texture.js` 从当前 HTML 页生成临时纹理，`docs/paper-gl.js` 计算纸页曲面、受光与投影。
+- `docs/content.js` 和 `scripts/build_materials.py` 用于重新生成原课堂汇报版 Word 与 PPT。安装 `python-pptx`、`python-docx` 和 `Pillow` 后，在根目录运行 `python scripts/build_materials.py`。脚本会覆盖根目录中的同名文件。
