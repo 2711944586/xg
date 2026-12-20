@@ -151,6 +151,10 @@
     "centenaryCrowd": [
       "新华社庆祝大会现场摄影专题",
       "https://www.xinhuanet.com/photo/2021-07/01/c_1127615905_3.htm"
+    ],
+    "povertyAll": [
+      "新华社《向深度贫困“堡垒”发起最后总攻》（2020-06-02）",
+      "https://www.xinhuanet.com/politics/2020-06/02/c_1126064642.htm"
     ]
   },
   "photos": {
@@ -230,12 +234,6 @@
       "file": "village-school.jpg",
       "label": "2026年9月，新华社走访昭觉县易地扶贫搬迁安置点学校",
       "source": "school",
-      "url": ""
-    },
-    "j7": {
-      "file": "j7.jpg",
-      "label": "2018年4月18日，长春一汽解放J7下线，许畅摄",
-      "source": "gallery",
       "url": ""
     },
     "founding": {
@@ -388,12 +386,6 @@
       "source": "yangshan",
       "url": ""
     },
-    "rural-work": {
-      "file": "rural-work.jpg",
-      "label": "2018年，小岗村农民驾驶收割机收获水稻。刘军喜摄",
-      "source": "contract",
-      "url": ""
-    },
     "party-museum": {
       "file": "party-museum.jpg",
       "label": "2021年，中国共产党历史展览馆",
@@ -441,6 +433,36 @@
       "label": "2023年7月26日，三星堆博物馆文物保护与修复馆，谢环驰摄",
       "source": "culture",
       "url": "https://www.xinhuanet.com/politics/2023-08/31/1129837816_16934665801801n.jpg"
+    },
+    "poverty-water": {
+      "file": "poverty-water.jpg",
+      "label": "2020年，甘肃东乡县和平村供水入户。新华社记者范培珅摄",
+      "source": "povertyAll",
+      "url": "https://www.xinhuanet.com/politics/2020-06/02/1126064642_15910842154171n.jpg"
+    },
+    "poverty-community": {
+      "file": "poverty-community.jpg",
+      "label": "2020年，云南泸水市维拉坝珠海社区全景。新华社发",
+      "source": "povertyAll",
+      "url": "https://www.xinhuanet.com/politics/2020-06/02/1126064642_15910840828341n.jpg"
+    },
+    "poverty-workshop": {
+      "file": "poverty-workshop.jpg",
+      "label": "2020年，云南泸水市维拉坝珠海社区扶贫车间。新华社发",
+      "source": "povertyAll",
+      "url": "https://www.xinhuanet.com/politics/2020-06/02/1126064642_15910838965851n.jpg"
+    },
+    "ladder-overview": {
+      "file": "ladder-overview.jpg",
+      "label": "2020年5月13日，四川昭觉阿土列尔村悬崖钢梯航拍，新华社记者王曦摄",
+      "source": "poverty",
+      "url": "https://www.xinhuanet.com/politics/2020-05/13/1125980517_15893658301351n.jpg"
+    },
+    "geneva-cooperation": {
+      "file": "geneva-cooperation.jpg",
+      "label": "2017年1月18日，中国向联合国日内瓦办事处赠送礼品仪式，新华社记者饶爱民摄",
+      "source": "geneva",
+      "url": "https://www.xinhuanet.com/politics/2017-01/19/1120340049_14847754901891n.jpg"
     }
   }
 }

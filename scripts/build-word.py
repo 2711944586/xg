@@ -14,7 +14,7 @@ from docx.shared import Cm, Pt, RGBColor
 
 ROOT = Path(__file__).resolve().parent
 INK, RED, MUTED = '292321', '731F24', '644F46'
-BODY, DISPLAY = 'Microsoft YaHei', 'STZhongsong'
+BODY, DISPLAY = 'DengXian', 'STZhongsong'
 FLIP = (
     ('10:05', '01 封面'),
     ('10:15', '03 讲话的思想结构'),
@@ -84,7 +84,7 @@ def build(output):
     paragraph_style(doc, 'Normal', BODY, 12.5, INK, after=10, leading=1.55)
     paragraph_style(doc, 'Title', DISPLAY, 27, RED, after=7)
     paragraph_style(doc, 'Lead', BODY, 11.5, MUTED, after=15)
-    paragraph_style(doc, 'Heading 1', DISPLAY, 18, RED, before=6, after=7)
+    paragraph_style(doc, 'Heading 1', DISPLAY, 18, RED, before=6, after=9)
     paragraph_style(doc, 'Flip', BODY, 12, INK, after=8, leading=1.52)
     paragraph_style(doc, 'Folio', BODY, 10, MUTED)
     footer = sec.footer.paragraphs[0]
@@ -95,7 +95,7 @@ def build(output):
     footer._p.append(field)
 
     doc.add_paragraph('百年回望，何以开新局', 'Title')
-    doc.add_paragraph('《在庆祝中国共产党成立100周年大会上的讲话》研读 · 12分钟口播稿', 'Lead')
+    doc.add_paragraph('《在庆祝中国共产党成立100周年大会上的讲话》研读　12分钟口播稿', 'Lead')
     start = '00:00'
     for i, (slide, spoken) in enumerate(zip(slides, speech['ppt'], strict=True), start=1):
         cue_paragraph(doc, f'P{i:02d}  {slide["title"]}  {start}–{slide["end"]}', spoken)
